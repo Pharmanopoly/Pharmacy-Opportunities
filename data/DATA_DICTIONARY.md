@@ -1,0 +1,93 @@
+# Data Dictionary: `data/national_tier1.csv`
+
+One row per area: US metro areas (MSAs), states, and rural (nonmetro) regions. The example values are **Indianapolis-Carmel-Greenwood, IN**.
+
+**Blank cells are intentional.** A blank means the agency didn't publish that number for that area, and the `flags` column says why. Nothing in this table is estimated.
+
+---
+
+## 1. Where it is
+
+| Column | Plain meaning | Example |
+|---|---|---|
+| `geography_type` | **MSA** (metro area), **State**, or **Nonmetro area** (rural region defined by BLS) | MSA |
+| `geography` | Area name | Indianapolis-Carmel-Greenwood, IN |
+| `area_code` | Government ID code for the area (CBSA code for metros, FIPS code for states) | 26900 |
+| `prim_state` | Main state the area is in | IN |
+
+## 2. Pharmacist jobs and pay
+
+**Source:** BLS Occupational Employment and Wage Statistics (OEWS), occupation code 29-1051 (Pharmacists), May 2025. BLS data runs about a year behind.
+
+| Column | Plain meaning | Example | How to read it |
+|---|---|---|---|
+| `employment` | Number of pharmacists employed in the area | 2,220 | Size of the job market |
+| `emp_prse` | Precision of that count, as a % margin of error | 2.6 | Under 5 is solid. Above about 10, treat the count as rough |
+| `location_quotient` | Pharmacist concentration vs. the US average (US = 1.0) | 0.97 | **Below 1:** fewer pharmacists than typical, so less competition. **Above 1:** more saturated |
+| `jobs_per_1000` | Pharmacist jobs per 1,000 jobs of any kind | 2.01 | Another view of concentration |
+| `mean_annual_wage` | Average yearly pay | $143,650 | A few very high or low earners can skew it |
+| `median_annual_wage` | Middle yearly pay: half earn more, half earn less | $151,050 | **The best single pay number** |
+| `pct10_wage` | 10% of pharmacists earn less than this | $111,950 | Bottom of the market; often part-time roles |
+| `pct25_wage` | 25% earn less than this | $135,120 | Roughly new-graduate starting pay |
+| `pct75_wage` | 75% earn less; the top quarter earns more | $161,440 | Experienced pharmacists and managers |
+| `pct90_wage` | Only the top 10% earn more than this | $170,110 | Top of the market |
+| `median_hourly_wage` | Median pay per hour | $72.62 | **Use this to compare job offers** (see the note below) |
+| `employment_prior_year` | Pharmacist count one year earlier (May 2024) | 2,320 | |
+| `employment_change_pct_yoy` | % change in pharmacist jobs over the year | −4.31 | Negative means fewer pharmacist jobs than last year |
+
+> **Comparing a job offer:** BLS calculates yearly pay as if everyone works 40 hours a week (hourly × 2,080). Convert any offer to an hourly rate first, then compare it with `median_hourly_wage`, or multiply it by 2,080 and compare with the yearly columns. Comparing a 36-hour-a-week salary directly with these yearly figures makes the offer look worse than it is.
+
+## 3. Cost of living
+
+**Source:** Bureau of Economic Analysis (BEA), Regional Price Parities, 2024.
+
+| Column | Plain meaning | Example | How to read it |
+|---|---|---|---|
+| `rpp_index` | Local prices vs. the US average (US = 100) | 95.7 | 95.7 means about 4% cheaper than average; 110 means 10% pricier |
+| `col_adjusted_median` | Median pay adjusted for local prices | $157,844 | **Use this to compare pay across areas fairly** |
+| `col_adjusted_pct25` | 25th-percentile pay adjusted for local prices | $141,197 | Cost-adjusted starting pay |
+
+Formula: adjusted pay = pay ÷ (rpp_index ÷ 100). The price index leaves out taxes and leans heavily on rent.
+
+## 4. Who lives there
+
+**Source:** US Census Bureau, American Community Survey (ACS) 5-year estimates, 2020–2024. Growth is measured against 2015–2019.
+
+| Column | Plain meaning | Example | Why it matters |
+|---|---|---|---|
+| `acs_name` | The area's name in Census records | Indianapolis-Carmel-Greenwood, IN Metro Area | |
+| `population` | Residents | 2,130,055 | Size of the patient base |
+| `population_2015_2019` | Residents five years earlier | *(blank)* | Blank when the area's boundaries or name changed |
+| `pop_growth_5yr_pct` | Population growth % over five years | *(blank)* | Growing areas need more pharmacy capacity |
+| `median_age` | Typical resident's age | 36.9 | |
+| `median_household_income` | Typical household's yearly income | $79,852 | Local spending power |
+| `pct_65_plus` | % of residents aged 65 or older | 14.7 | Older adults fill the most prescriptions (Medicare Part D) |
+| `pct_uninsured` | % with no health insurance | 6.8 | Higher means more cash-paying customers but less insurance-covered volume |
+| `pct_hispanic` | % Hispanic or Latino (any race) | 8.9 | |
+| `pct_white_nh` | % White, non-Hispanic | 67.4 | |
+| `pct_black_nh` | % Black or African American, non-Hispanic | 15.0 | |
+| `pct_asian_nh` | % Asian, non-Hispanic | 4.0 | |
+
+## 5. Calculated comparisons
+
+| Column | Plain meaning | Example | How to read it |
+|---|---|---|---|
+| `pharmacists_per_100k` | Pharmacists per 100,000 residents | 104.2 | **Lower means less competition** for each pharmacist |
+| `wage_to_local_income` | Median pharmacist pay ÷ typical household income | 1.89 | 1.89 means a pharmacist earns about 1.9 times a typical local household. Higher means pay goes further locally |
+
+## 6. Notes and sources
+
+| Column | Plain meaning |
+|---|---|
+| `flags` | Warnings: why a cell is blank, or when not to compare a row. Indianapolis's says growth wasn't computed because the metro's name and boundaries changed between Census releases |
+| `src_oews`, `src_acs`, `src_rpp` | Which dataset each group of columns came from, and its date |
+
+---
+
+## Ground rules for comparing rows
+
+1. **Compare metros with metros.** Don't rank a State row against an MSA row. State cost-of-living figures average in cheap rural counties, which makes state pay look better than it is.
+2. **Compare pay across areas with the cost-adjusted columns.** A high salary in an expensive city can be worth less than a lower one elsewhere.
+3. **Rural (nonmetro) rows have pay data only.** Census and BEA don't publish figures for these BLS-defined regions.
+4. **Job counts are not job openings.** `employment` is how many pharmacists work there, not how many positions are open.
+5. **Check the date.** BLS pay data runs about a year behind. The `src_` columns show each dataset's reference period.
