@@ -3,7 +3,7 @@
 Build the national Tier 1 pharmacist market table (SOC 29-1051).
 Sources: BLS OEWS May 2025 + May 2024 (MSA, state, nonmetro files), ACS 5-yr 2020-2024 and 2015-2019 (Census API),
 BEA RPP 2024 (MARPP/SARPP bulk). Rule: never estimate; unavailable -> blank + flag."""
-import pandas as pd, json, sys
+import pandas as pd, json, sys, os
 D = sys.argv[1]; OUT = sys.argv[2]; YEAR = int(sys.argv[3]) if len(sys.argv) > 3 else 2025
 DL = D + '/bea'; YY = str(YEAR)[2:]; PY = str(YEAR - 1)[2:]
 
@@ -70,6 +70,12 @@ t['col_adjusted_median'] = (t.median_annual_wage/(t.rpp_index/100)).round(0)
 t['col_adjusted_pct25'] = (t.pct25_wage/(t.rpp_index/100)).round(0)
 t['pharmacists_per_100k'] = (t.employment/t.population*1e5).round(2)
 t['wage_to_local_income'] = (t.median_annual_wage/t.median_household_income).round(3)
+# Pharmacy counts (refreshed quarterly by pipeline/pharmacy_counts.py + aggregate_pharmacies.py)
+PH = 'data/reference/pharmacies_by_area.csv'
+if os.path.exists(PH):
+    ph = pd.read_csv(PH, dtype={'area_code': str})
+    t = t.merge(ph, on=['geography_type', 'area_code'], how='left')
+    t['pharmacies_per_100k'] = (t.pharmacies / t.population * 1e5).round(2)
 flags = []
 for _, r in t.iterrows():
     f = []
