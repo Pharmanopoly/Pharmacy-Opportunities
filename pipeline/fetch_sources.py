@@ -96,6 +96,7 @@ if __name__ == "__main__":
     ap.add_argument("--year", type=int, default=2025, help="OEWS reference year (May of this year)")
     ap.add_argument("--areas", default="data/reference/oews_areas.csv")
     ap.add_argument("--out", default="build/raw")
+    ap.add_argument("--force-bls", action="store_true", help="re-download OEWS even if this year is already saved")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     bls, census = os.environ.get("BLS_KEY"), os.environ.get("CENSUS_KEY")
@@ -103,5 +104,15 @@ if __name__ == "__main__":
         sys.exit("Set BLS_KEY and CENSUS_KEY environment variables (GitHub: repository secrets).")
     fetch_bea(a.out)
     fetch_acs(census, a.out)
-    fetch_oews(pd.read_csv(a.areas, dtype=str), a.year, bls, a.out)
+    # OEWS is published once a year, so after the first successful pull we reuse the saved copy in
+    # data/history/. That keeps monthly runs from spending ~130 of the key's 500 daily BLS requests.
+    yy = str(a.year)[2:]
+    saved = [f"data/history/oews_{p}{yy}_291051.csv" for p in ("msa", "st", "bos")]
+    if all(os.path.exists(f) for f in saved) and not a.force_bls:
+        import shutil
+        for f in saved:
+            shutil.copy(f, a.out)
+        print(f"  BLS OEWS May {a.year} already saved in data/history/ - reused, no API calls")
+    else:
+        fetch_oews(pd.read_csv(a.areas, dtype=str), a.year, bls, a.out)
     print("done")
