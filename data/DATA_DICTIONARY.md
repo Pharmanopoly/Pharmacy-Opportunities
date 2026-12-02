@@ -75,7 +75,29 @@ Formula: adjusted pay = pay ÷ (rpp_index ÷ 100). The price index leaves out ta
 | `pharmacists_per_100k` | Pharmacists per 100,000 residents | 104.2 | **Lower means less competition** for each pharmacist |
 | `wage_to_local_income` | Median pharmacist pay ÷ typical household income | 1.89 | 1.89 means a pharmacist earns about 1.9 times a typical local household. Higher means pay goes further locally |
 
-## 6. Notes and sources
+## 6. Pharmacies
+
+**Source:** CMS Medicare Part D pharmacy network file (quarterly public file, 2026 Q3), matched to the NPPES provider registry (Nov 2026).
+
+**What counts as a pharmacy:** a community pharmacy contracted to fill Medicare prescriptions at retail. Long-term-care, hospital inpatient, home-infusion, nuclear and mail-order-only pharmacies are excluded. Medicare networks include nearly every open retail pharmacy, so this tracks pharmacies actually operating, not just licensed ones.
+
+| Column | Plain meaning | Example | How to read it |
+|---|---|---|---|
+| `pharmacies` | Community pharmacies in the area | 317 | |
+| `chain` | Pharmacies owned by a chain, supermarket or mass merchant | 275 | |
+| `independent` | Independently owned pharmacies | 35 | |
+| `clinic_or_health_system` | Pharmacies run by a hospital, clinic, health center, university, county, tribe or the VA | 7 | |
+| `pct_chain` / `pct_independent` | Share of the area's pharmacies that are chain / independent | 86.8 / 11.0 | **A higher independent share** suggests independents can compete there |
+| `pharmacies_per_100k` | Pharmacies per 100,000 residents | 14.9 | **Lower** means fewer stores per resident: less competition for patients, or an underserved area. US average is about 17 |
+| `src_pharmacies` | Source and date | | |
+
+**How "chain" is decided:** the pharmacy's name matches a known chain or grocery brand (CVS, Walgreens, Walmart, Kroger, Albertsons/Safeway, Publix, Costco and others), OR four or more pharmacies share the same legal owner name. Four or more stores is the industry's usual chain cutoff. Owners who register each store under a different company name will be counted as independent.
+
+**Checked against state counts:** Virginia 1,347 vs. 1,402 community pharmacies reported by the state (−4%). Ohio 1,922 vs. 1,799 retail (+7%). Indiana 1,037 vs. 1,328 licensed pharmacies of all types, which is expected to be higher.
+
+**County-level file:** `data/county_pharmacies.csv` has the same pharmacy columns for every US county, plus `county`, `county_fips` and `population`. It's the only source in this project for county-level pharmacy access, for example **Prince George's County, MD: 127 pharmacies, 32% independent, 13.2 per 100,000 residents**.
+
+## 7. Notes and sources
 
 | Column | Plain meaning |
 |---|---|
