@@ -4,6 +4,8 @@ A research tool for pharmacy students: where pharmacist pay, demand and ownershi
 
 ## What's here now
 
+Column definitions: `data/DATA_DICTIONARY.md`. County-level pharmacy access: `data/county_pharmacies.csv`.
+
 `data/national_tier1.csv` has one row per area: 391 metros, 54 states and territories, and 135 rural (nonmetro) regions.
 
 | Column group | Source | Reference period |
@@ -11,6 +13,7 @@ A research tool for pharmacy students: where pharmacist pay, demand and ownershi
 | Pharmacist employment, location quotient, wages (mean, median, 10th–90th percentile) | BLS OEWS, SOC 29-1051 | May 2025, published 2026. About a year behind, like all OEWS data. |
 | Cost of living (RPP) and cost-adjusted wages | BEA Regional Price Parities | 2024 |
 | Population, growth, age, income, 65+, uninsured, race/ethnicity | Census ACS 5-year | 2020–2024 (growth vs 2015–2019) |
+| Pharmacies, chain vs. independent, pharmacies per 100k | CMS Part D pharmacy network file + NPPES | 2026 Q3 |
 
 ## Rules the data follows
 
@@ -44,6 +47,6 @@ python pipeline/build_tier1.py build/raw data/national_tier1.csv 2025
 
 ## Coming next
 
-- Pharmacies per capita and chain vs. independent mix (CMS NPPES registry)
+- Automate the quarterly pharmacy-count refresh (today it is run by hand: `pipeline/pharmacy_counts.py` then `pipeline/aggregate_pharmacies.py`)
 - State-level licensure (reciprocity, MPJE/UMPJE) and ownership climate (PBM law, Medicaid dispensing fee)
 - A web app: map, metro comparison, job-offer calculator
