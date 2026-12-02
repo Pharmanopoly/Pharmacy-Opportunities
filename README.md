@@ -4,7 +4,7 @@ A research tool for pharmacy students: where pharmacist pay, demand and ownershi
 
 ## What's here now
 
-Column definitions: `data/DATA_DICTIONARY.md`. County-level pharmacy access: `data/county_pharmacies.csv`.
+Column definitions: `data/DATA_DICTIONARY.md`. County-level pharmacy access: `data/county_pharmacies.csv`. State licensing and ownership climate: `data/state_licensing_ownership.csv`.
 
 `data/national_tier1.csv` has one row per area: 391 metros, 54 states and territories, and 135 rural (nonmetro) regions.
 
@@ -48,5 +48,5 @@ python pipeline/build_tier1.py build/raw data/national_tier1.csv 2025
 ## Coming next
 
 - Automate the quarterly pharmacy-count refresh (today it is run by hand: `pipeline/pharmacy_counts.py` then `pipeline/aggregate_pharmacies.py`)
-- State-level licensure (reciprocity, MPJE/UMPJE) and ownership climate (PBM law, Medicaid dispensing fee)
+- Finish PBM-law research for the 24 states marked NOT YET RESEARCHED, and verify the SECONDARY ones
 - A web app: map, metro comparison, job-offer calculator
