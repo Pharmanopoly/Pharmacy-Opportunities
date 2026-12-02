@@ -97,7 +97,36 @@ Formula: adjusted pay = pay ÷ (rpp_index ÷ 100). The price index leaves out ta
 
 **County-level file:** `data/county_pharmacies.csv` has the same pharmacy columns for every US county, plus `county`, `county_fips` and `population`. It's the only source in this project for county-level pharmacy access, for example **Prince George's County, MD: 127 pharmacies, 32% independent, 13.2 per 100,000 residents**.
 
-## 7. Notes and sources
+## 7. State licensing and ownership: `data/state_licensing_ownership.csv`
+
+One row per state, plus DC and Puerto Rico. Join it to the main table with `prim_state` → `state_abbr`.
+
+**Licensing: can you get licensed there, and what does it take?**
+
+| Column | Plain meaning |
+|---|---|
+| `law_exam` | The pharmacy-law exam you need: **UMPJE** (NABP's new uniform exam), **UMPJE or state MPJE**, **State MPJE**, **Own state exam** (AR, CA, NV, PR) or **No law exam** (AK, ID, IN, MI, NH, VT) |
+| `law_exam_notes` | Dates, deadlines and extra steps. For example, Maryland also requires a jurisprudence webinar for UMPJE takers, and Indiana is replacing its exam with a law course |
+| `law_exam_confidence` | **confirmed** = named on NABP's pages. **presumed** = not listed anywhere as an exception, so it uses the state MPJE; confirm with that state's board |
+| `license_transfer` | How to move an existing license there: NABP's transfer program costs $300 plus $100 per state, and each state board charges its own fee on top |
+
+**Ownership climate: can a pharmacy get paid fairly there?**
+
+| Column | Plain meaning | Why it matters |
+|---|---|---|
+| `medicaid_fee_min` / `medicaid_fee_max` | What Medicaid pays a community pharmacy per prescription for its work, on top of the drug cost | Higher is better for a pharmacy with many Medicaid patients |
+| `medicaid_fee_structure` | Flat, or tiered by volume. Tiered states pay **small pharmacies more** (Ohio: $15.47 under 50,000 Rx/yr vs. $8.30 for big stores) | Tiers act like a startup subsidy for a new independent |
+| `pbm_reimbursement_floor` | Whether state law sets a **minimum** a PBM must pay a pharmacy (e.g. Indiana: drug cost + the Medicaid fee) | The single strongest protection for an independent's margins |
+| `any_willing_pharmacy` | Whether a PBM must let any pharmacy that accepts its terms into its network | Keeps independents from being shut out of insurance networks |
+| `pbm_ownership_restriction` | Laws that stop PBMs from owning pharmacies (Arkansas, Tennessee; both tied up in court) | Limits PBMs steering patients to their own stores |
+| `other_pbm_protections` | Spread-pricing bans, audit protections, prompt pay, etc. | |
+| `pbm_research_depth` | **VERIFIED** = researched from the laws themselves. **SECONDARY** = from law-firm and NCPA summaries, so check before relying on it. **NOT YET RESEARCHED** = blank isn't "no", it means nobody has checked yet | |
+
+**Legal caveat:** in 2026 three federal appeals courts held that *network-access* rules (any-willing-pharmacy, steering limits) can't be enforced against **self-funded employer plans**. **Payment-floor** laws like Indiana's were left intact. An "any willing pharmacy: YES" protects you less than it sounds for patients on large employers' plans.
+
+**Sources:** NABP (Nov 2026), CMS Medicaid reimbursement table (quarter ending Sep 2026), Frier Levitt and NCPA summaries (2026), and this project's own research.
+
+## 8. Notes and sources
 
 | Column | Plain meaning |
 |---|---|
