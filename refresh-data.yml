@@ -1,0 +1,35 @@
+name: Refresh data
+
+on:
+  schedule:
+    - cron: "0 12 1 * *"   # 12:00 UTC on the 1st of every month
+  workflow_dispatch:        # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write           # needed to save the updated table back to the repo
+
+env:
+  OEWS_YEAR: "2025"         # bump each spring when BLS releases new OEWS data
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Download sources (BLS, Census, BEA)
+        env:
+          BLS_KEY: ${{ secrets.BLS_KEY }}
+          CENSUS_KEY: ${{ secrets.CENSUS_KEY }}
+        run: python pipeline/fetch_sources.py --year "$OEWS_YEAR" --out build/raw
+      - name: Build national table
+        run: python pipeline/build_tier1.py build/raw data/national_tier1.csv "$OEWS_YEAR"
+      - name: Save changes
+        run: |
+          git config user.name "data-refresh-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet && echo "No changes" || (git commit -m "Data refresh $(date -u +%Y-%m-%d)" && git push)
