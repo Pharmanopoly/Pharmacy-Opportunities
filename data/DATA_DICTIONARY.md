@@ -39,25 +39,25 @@ One row per area: US metro areas (MSAs), states, and rural (nonmetro) regions. T
 
 ## 3. Cost of living
 
-**Source:** Bureau of Economic Analysis (BEA), Regional Price Parities, 2024.
+**Source:** Bureau of Economic Analysis (BEA), Regional Price Parities: the newest year BEA has published (2025 as of December 2026). The monthly refresh picks up each new year on its own; the `src_rpp` column names the year in use.
 
 | Column | Plain meaning | Example | How to read it |
 |---|---|---|---|
-| `rpp_index` | Local prices vs. the US average (US = 100) | 95.7 | 95.7 means about 4% cheaper than average; 110 means 10% pricier |
-| `col_adjusted_median` | Median pay adjusted for local prices | $157,844 | **Use this to compare pay across areas fairly** |
-| `col_adjusted_pct25` | 25th-percentile pay adjusted for local prices | $141,197 | Cost-adjusted starting pay |
+| `rpp_index` | Local prices vs. the US average (US = 100) | 94.6 | 94.6 means about 5% cheaper than average; 110 means 10% pricier |
+| `col_adjusted_median` | Median pay adjusted for local prices | $159,667 | **Use this to compare pay across areas fairly** |
+| `col_adjusted_pct25` | 25th-percentile pay adjusted for local prices | $142,828 | Cost-adjusted starting pay |
 
 Formula: adjusted pay = pay ÷ (rpp_index ÷ 100). The price index leaves out taxes and leans heavily on rent.
 
 ## 4. Who lives there
 
-**Source:** US Census Bureau, American Community Survey (ACS) 5-year estimates, 2020–2024. Growth is measured against 2015–2019.
+**Source:** US Census Bureau, American Community Survey (ACS) 5-year estimates: the newest release on the Census API (2020–2024 as of December 2026). Growth is measured against the release five years earlier. The monthly refresh picks up each new release on its own; the `src_acs` column names the years in use.
 
 | Column | Plain meaning | Example | Why it matters |
 |---|---|---|---|
 | `acs_name` | The area's name in Census records | Indianapolis-Carmel-Greenwood, IN Metro Area | |
 | `population` | Residents | 2,130,055 | Size of the patient base |
-| `population_2015_2019` | Residents five years earlier | *(blank)* | Blank when the area's boundaries or name changed |
+| `population_5yr_earlier` | Residents five years earlier (the ACS release five years before the current one) | *(blank)* | Blank when the area's boundaries or name changed |
 | `pop_growth_5yr_pct` | Population growth % over five years | *(blank)* | Growing areas need more pharmacy capacity |
 | `median_age` | Typical resident's age | 36.9 | |
 | `median_household_income` | Typical household's yearly income | $79,852 | Local spending power |
@@ -134,6 +134,22 @@ One row per state, plus DC and Puerto Rico. Join it to the main table with `prim
 | `src_oews`, `src_acs`, `src_rpp` | Which dataset each group of columns came from, and its date |
 
 ---
+
+## 9. Careers: `data/careers.json`
+
+National pharmacist pay and jobs by work setting, for the app's Careers tab. Built by `pipeline/build_careers.py`.
+
+- **`all`**: every pharmacist in the US (BLS, all employers). The app's dashed reference line.
+- **`careers[]`**: one entry per career path. `name`, `blurb` and `path` (training steps) come from `data/reference/careers_content.json`.
+- **`bls[]`**: the BLS employer types behind a path, by NAICS code. Each one has `emp` (pharmacists employed), `mean`, `p25`, `med` and `p75` (annual pay). The first one is the headline number.
+- **`nobls`**: true when BLS doesn't count the role separately (medical science liaison, nuclear pharmacy).
+- **`survey`**: non-government pay figures, labeled as a survey in the app. Today that's only MSL, from the MSL Society 2025 USA survey.
+
+Limits:
+
+- BLS publishes setting-level pay for the **nation only**, so these numbers aren't adjusted for cost of living.
+- BLS sorts jobs by **employer**, not job duties. A clinic pharmacist employed by a hospital counts under Hospitals.
+- Most MSL, regulatory and faculty jobs held by pharmacists aren't classified as "pharmacist" by BLS.
 
 ## Ground rules for comparing rows
 

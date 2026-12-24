@@ -1,8 +1,8 @@
 """Usage: python pipeline/build_tier1.py build/raw data/national_tier1.csv 2025
 
 Build the national Tier 1 pharmacist market table (SOC 29-1051).
-Sources: BLS OEWS May 2025 + May 2024 (MSA, state, nonmetro files), ACS 5-yr 2020-2024 and 2015-2019 (Census API),
-BEA RPP 2024 (MARPP/SARPP bulk). Rule: never estimate; unavailable -> blank + flag."""
+Sources: BLS OEWS (MSA, state, nonmetro), the NEWEST ACS 5-yr release and the one 5 years earlier (Census API),
+the NEWEST BEA RPP year (MARPP/SARPP bulk). Rule: never estimate; unavailable -> blank + flag."""
 import pandas as pd, json, sys, os
 D = sys.argv[1]; OUT = sys.argv[2]; YEAR = int(sys.argv[3]) if len(sys.argv) > 3 else 2025
 DL = D + '/bea'; YY = str(YEAR)[2:]; PY = str(YEAR - 1)[2:]
@@ -24,26 +24,33 @@ def oews(f):
 def acs(f):
     d = json.load(open(f)); return pd.DataFrame(d[1:], columns=d[0])
 
-def rpp(f, codecol='code'):
+def rpp(pattern, codecol='code'):
+    """BEA RPP, all items, from the NEWEST year column that has data."""
+    import glob
+    f = sorted(glob.glob(pattern))[-1]
     r = pd.read_csv(f, encoding='latin-1', dtype=str); r = r[r.LineCode.fillna('').str.strip()=='1'].copy()
     r[codecol] = r.GeoFIPS.str.replace('"','').str.strip()
-    return r[[codecol,'GeoName','2024']].rename(columns={'2024':'rpp_index','GeoName':'bea_name'}).assign(rpp_index=lambda x: pd.to_numeric(x.rpp_index, errors='coerce'))
+    years = [c for c in r.columns if c.isdigit() and pd.to_numeric(r[c], errors='coerce').notna().mean() > 0.5]
+    y = max(years); RPP_YEAR[0] = y
+    return r[[codecol,'GeoName',y]].rename(columns={y:'rpp_index','GeoName':'bea_name'}).assign(rpp_index=lambda x: pd.to_numeric(x.rpp_index, errors='coerce'))
+RPP_YEAR = [None]
+META = json.load(open(f'{D}/acs_meta.json'))
+AY, BY = META['year'], META['base_year']
 
 def demog(prefix, geocol, codekey):
-    p = acs(f'{D}/acs24_dp05_{prefix}.json'); s = acs(f'{D}/acs24_sub_{prefix}.json'); p19 = acs(f'{D}/acs19_pop_{prefix}.json')
-    g = p.merge(s.drop(columns='NAME'), on=geocol)
-    g = g.merge(p19.rename(columns={'NAME':'NAME_2019','B01003_001E':'pop_2019'}), on=geocol, how='left')
-    for c in ['DP05_0001E','DP05_0018E','DP05_0024PE','DP05_0029PE','DP05_0090PE','DP05_0096PE','DP05_0097PE','DP05_0099PE','S2701_C05_001E','S1901_C01_012E','pop_2019']:
+    now = pd.DataFrame(json.load(open(f'{D}/acs_now_{prefix}.json')))
+    base = pd.DataFrame(json.load(open(f'{D}/acs_base_{prefix}.json'))).rename(columns={'NAME': 'NAME_base', 'pop': 'pop_base'})
+    g = now.merge(base, on='geo', how='left')
+    for c in ['pop','age','p65','hisp','white','black','asian','unins','inc','pop_base']:
         g[c] = pd.to_numeric(g[c], errors='coerce').where(lambda v: v >= 0)   # Census uses negative sentinels for N/A
-    same = g.NAME == g.NAME_2019
-    out = pd.DataFrame({codekey: g[geocol], 'acs_name': g.NAME, 'population': g.DP05_0001E,
-        'population_2015_2019': g.pop_2019.where(same),
-        'median_age': g.DP05_0018E, 'median_household_income': g.S1901_C01_012E, 'pct_65_plus': g.DP05_0024PE,
-        'pct_uninsured': g.S2701_C05_001E, 'pct_hispanic': g.DP05_0090PE, 'pct_white_nh': g.DP05_0096PE,
-        'pct_black_nh': g.DP05_0097PE, 'pct_asian_nh': g.DP05_0099PE})
-    out['pop_growth_5yr_pct'] = ((out.population/out.population_2015_2019 - 1)*100).round(2)
-    out['growth_flag'] = ['' if s_ else 'NOT COMPUTED: area name differs between ACS 2019 and 2024 vintages (likely redefinition)' for s_ in same]
-    out['_age_check'] = (g.DP05_0024PE - g.DP05_0029PE).abs()
+    same = g.NAME == g.NAME_base
+    out = pd.DataFrame({codekey: g.geo, 'acs_name': g.NAME, 'population': g['pop'],
+        'population_5yr_earlier': g.pop_base.where(same),
+        'median_age': g.age, 'median_household_income': g.inc, 'pct_65_plus': g.p65,
+        'pct_uninsured': g.unins, 'pct_hispanic': g.hisp, 'pct_white_nh': g.white,
+        'pct_black_nh': g.black, 'pct_asian_nh': g.asian})
+    out['pop_growth_5yr_pct'] = ((out.population/out.population_5yr_earlier - 1)*100).round(2)
+    out['growth_flag'] = ['' if s_ else f'NOT COMPUTED: area name differs between ACS {BY} and {AY} vintages (likely redefinition)' for s_ in same]
     return out
 
 # --- Metros
@@ -53,12 +60,12 @@ prior = prior if os.path.exists(prior) else f'data/history/oews_msa{PY}_291051.c
 m24 = oews(prior)[['area_code','employment']].rename(columns={'employment':'employment_prior_year'})
 msa = m25.merge(m24, on='area_code', how='left')
 msa = msa.merge(demog('msa', 'metropolitan statistical area/micropolitan statistical area', 'area_code'), on='area_code', how='left')
-msa = msa.merge(rpp(f'{DL}/marpp/MARPP_MSA_2008_2024.csv', 'area_code'), on='area_code', how='left')
+msa = msa.merge(rpp(f'{DL}/marpp/MARPP_MSA_*.csv', 'area_code'), on='area_code', how='left')
 msa.insert(0, 'geography_type', 'MSA')
 # --- States
 st = oews(f'{D}/oews_st{YY}_291051.csv'); st['area_code'] = st.area_code.str[:2]
 st = st.merge(demog('st', 'state', 'area_code'), on='area_code', how='left')
-sr = rpp(f'{DL}/sarpp/SARPP_STATE_2008_2024.csv'); sr['area_code'] = sr.code.str[:2]
+sr = rpp(f'{DL}/sarpp/SARPP_STATE_*.csv'); sr['area_code'] = sr.code.str[:2]
 st = st.merge(sr.drop(columns='code'), on='area_code', how='left'); st.insert(0, 'geography_type', 'State')
 # --- Nonmetro (OEWS only: no ACS or BEA geography matches these OEWS-defined regions)
 bos = oews(f'{D}/oews_bos{YY}_291051.csv'); bos.insert(0, 'geography_type', 'Nonmetro area')
@@ -88,7 +95,7 @@ for _, r in t.iterrows():
     flags.append('; '.join(f))
 t['flags'] = flags
 t['src_oews'] = f'BLS OEWS SOC 29-1051, May {YEAR} (employment change vs May {YEAR-1})'
-t['src_acs'] = 'ACS 5-yr 2020-2024 (DP05, S1901, S2701); growth vs ACS 5-yr 2015-2019 B01003'
-t['src_rpp'] = 'BEA Regional Price Parities 2024, all items (MARPP/SARPP, released 2026)'
-t = t.drop(columns=['_age_check','growth_flag','top_coded','oews_title','bea_name'])
+t['src_acs'] = f'ACS 5-yr {AY-4}-{AY} (DP05, S1901, S2701); growth vs ACS 5-yr {BY-4}-{BY} B01003'
+t['src_rpp'] = f'BEA Regional Price Parities {RPP_YEAR[0]}, all items (MARPP/SARPP)'
+t = t.drop(columns=['growth_flag','top_coded','oews_title','bea_name'])
 t.to_csv(OUT, index=False); print(t.geography_type.value_counts().to_string()); print('rows', len(t))

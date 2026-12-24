@@ -5,8 +5,8 @@
 Writes the files build_tier1.py reads:
   oews_{msa,st,bos}{YY}_291051.csv   BLS OEWS via API v2 (SOC 29-1051); also saved to data/history/
   (the API serves only the current OEWS vintage, so year-over-year change needs that history)
-  acs24_{dp05,sub}_{msa,st}.json, acs19_pop_{msa,st}.json        Census ACS 5-year via API
-  bea/marpp/*.csv, bea/sarpp/*.csv                               BEA Regional Price Parities bulk zips
+  acs_now_{msa,st}.json, acs_base_{msa,st}.json, acs_meta.json  Census ACS 5-year via API, NEWEST release found
+  bea/marpp/*.csv, bea/sarpp/*.csv                               BEA Regional Price Parities bulk zips (build uses newest year)
 Rule: never estimate. A value BLS suppresses stays blank.
 """
 import argparse, io, json, os, sys, time, zipfile
@@ -69,18 +69,62 @@ def fetch_oews(areas, year, key, out):
             df.to_csv(f"data/history/oews_{p}{str(y)[2:]}_291051.csv", index=False)
 
 
+ACS_LABELS = {  # what each column means, matched against Census's own variable labels so codes can shift between years
+    "pop":   ("profile", r"^Estimate!!SEX AND AGE!!Total population$"),
+    "age":   ("profile", r"^Estimate!!SEX AND AGE!!Total population!!Median age \(years\)$"),
+    "p65":   ("profile", r"^Percent!!SEX AND AGE!!Total population!!65 years and over$"),
+    "hisp":  ("profile", r"^Percent!!HISPANIC OR LATINO AND RACE!!Total population!!Hispanic or Latino \(of any race\)$"),
+    "white": ("profile", r"^Percent!!HISPANIC OR LATINO AND RACE!!Total population!!Not Hispanic or Latino!!White alone$"),
+    "black": ("profile", r"^Percent!!HISPANIC OR LATINO AND RACE!!Total population!!Not Hispanic or Latino!!Black or African American alone$"),
+    "asian": ("profile", r"^Percent!!HISPANIC OR LATINO AND RACE!!Total population!!Not Hispanic or Latino!!Asian alone$"),
+    "unins": ("subject", r"^Estimate!!Percent Uninsured!!Civilian noninstitutionalized population$"),
+    "inc":   ("subject", r"^Estimate!!Households!!Median income \(dollars\)$"),
+}
+
+
+def latest_acs_year(key):
+    """Newest ACS 5-year release on the Census API (checks this year back to 2024)."""
+    import datetime
+    for y in range(datetime.date.today().year, 2023, -1):
+        r = requests.get(f"https://api.census.gov/data/{y}/acs/acs5", params={"get": "NAME", "for": "state:24", "key": key}, timeout=60)
+        if r.status_code == 200 and r.text.strip().startswith("["):
+            return y
+    sys.exit("No ACS 5-year release found on the Census API")
+
+
 def fetch_acs(key, out):
+    import re
     base = "https://api.census.gov/data"
+    year = latest_acs_year(key)
+    codes = {}
+    for table in ("profile", "subject"):
+        vars_ = requests.get(f"{base}/{year}/acs/acs5/{table}/variables.json", timeout=180).json()["variables"]
+        for col, (t, pat) in ACS_LABELS.items():
+            if t != table:
+                continue
+            hits = sorted(k for k, v in vars_.items() if re.match(pat, v.get("label", "")) and k.endswith(("E", "PE")) and not k.endswith("PEA"))
+            if not hits:
+                sys.exit(f"ACS {year}: no variable matches '{col}' - Census changed its labels; update ACS_LABELS")
+            codes[col] = hits[0]  # lowest number = the table's main line for that label
     geos = {"msa": "metropolitan statistical area/micropolitan statistical area:*", "st": "state:*"}
-    dp05 = "NAME,DP05_0001E,DP05_0018E,DP05_0024PE,DP05_0029PE,DP05_0090PE,DP05_0096PE,DP05_0097PE,DP05_0099PE"
     for tag, geo in geos.items():
-        for fname, url in [(f"acs24_dp05_{tag}.json", f"{base}/2024/acs/acs5/profile?get={dp05}"),
-                           (f"acs24_sub_{tag}.json", f"{base}/2024/acs/acs5/subject?get=NAME,S2701_C05_001E,S1901_C01_012E"),
-                           (f"acs19_pop_{tag}.json", f"{base}/2019/acs/acs5?get=NAME,B01003_001E")]:
-            r = requests.get(url, params={"for": geo, "key": key}, timeout=120)
+        rows = {}
+        for table in ("profile", "subject"):
+            cols = [c for c, (t, _) in ACS_LABELS.items() if t == table]
+            r = requests.get(f"{base}/{year}/acs/acs5/{table}", params={"get": "NAME," + ",".join(codes[c] for c in cols), "for": geo, "key": key}, timeout=180)
             r.raise_for_status()
-            json.dump(r.json(), open(f"{out}/{fname}", "w"))
-            print(f"  Census {fname}: {len(r.json()) - 1} rows")
+            d = r.json(); h = d[0]
+            for rec in d[1:]:
+                g = rec[-1]
+                row = rows.setdefault(g, {"geo": g, "NAME": rec[0]})
+                for c in cols:
+                    row[c] = rec[h.index(codes[c])]
+        json.dump(list(rows.values()), open(f"{out}/acs_now_{tag}.json", "w"))
+        r = requests.get(f"{base}/{year - 5}/acs/acs5", params={"get": "NAME,B01003_001E", "for": geo, "key": key}, timeout=180)
+        r.raise_for_status()
+        json.dump([{"geo": x[-1], "NAME": x[0], "pop": x[1]} for x in r.json()[1:]], open(f"{out}/acs_base_{tag}.json", "w"))
+        print(f"  Census ACS {year - 4}-{year} {tag}: {len(rows)} areas (growth vs {year - 9}-{year - 5})")
+    json.dump({"year": year, "base_year": year - 5, "codes": codes}, open(f"{out}/acs_meta.json", "w"))
 
 
 def fetch_bea(out):

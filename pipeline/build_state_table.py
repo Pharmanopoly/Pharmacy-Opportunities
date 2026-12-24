@@ -38,9 +38,9 @@ FEE = {
 PBM = {
 'IN':dict(floor='YES - commercial: not below NADAC + Medicaid FFS fee (or PBM-affiliate rate if higher), IC 27-1-24.2-15(a)(3), eff. Jan 1 2026',awp='No classic AWP statute; anti-discrimination duty toward willing pharmacies + 30-mile network access',own='None (ownership firewall stripped from SEA 140)',other='PBM licensure since 2020',depth='VERIFIED'),
 'VA':dict(floor='No. Pass-through mandate + ban on artificially low reimbursement eff. Jul 1 2027',awp='YES - true AWP statute, Va. Code 38.2-3407.7 (amd. 2021)',own='None found',other='Single Medicaid PBM; spread-pricing ban; fiduciary duty (SB 875/HB 2610)',depth='VERIFIED'),
-'MD':dict(floor='No. Workgroup chose a ~3-year study; floor bill announced for 2027 session, not filed',awp='No. Anti-steering only (Ins. 15-1611.1)',own='None',other='PBM registration; cost-of-dispensing survey law (Ch. 708, FFS only)',depth='VERIFIED'),
-'DC':dict(floor='No',awp='No',own='None',other='No PBM licensure',depth='VERIFIED'),
-'OH':dict(floor='No',awp='No',own='None',other='Medicaid single PBM since 2022; PBM licensing bill HB 229 passed Mar 2026',depth='VERIFIED'),
+'MD':dict(floor='No. Workgroup chose a ~3-year study; floor bill announced for 2027 session, not filed',awp='No. Anti-steering only (Ins. 15-1611.1)',own='No',other='PBM registration; cost-of-dispensing survey law (Ch. 708, FFS only)',depth='VERIFIED'),
+'DC':dict(floor='No',awp='No',own='No',other='No PBM licensure',depth='VERIFIED'),
+'OH':dict(floor='No',awp='No',own='No',other='Medicaid single PBM since 2022; PBM licensing bill HB 229 passed Mar 2026',depth='VERIFIED'),
 'WA':dict(floor='No',awp='Not verified',own='None found',other='Change-of-ownership rulemaking open (WAC 246-945-230)',depth='VERIFIED'),
 'AR':dict(floor='YES - not below acquisition cost (Act 900, upheld in Rutledge v. PCMA 2020); Frier Levitt also lists AR with a NADAC + fee floor',awp='YES - Ark. Code 23-99-801 et seq., strengthened 2025',own='YES - Act 624 bars PBM-owned pharmacy permits; ENJOINED Jul 2025, 8th Cir. appeal pending',other='Anti-steering; MAC appeal private right of action; prompt pay; 340B parity',depth='SECONDARY'),
 'TN':dict(floor='Listed by Frier Levitt as NADAC + dispensing fee (scope not verified)',awp='YES - AWP provisions exist but were held ERISA-preempted for self-funded plans (McKee Foods v. BFP, 6th Cir. Apr 2026)',own='YES - FAIR Rx Act (signed May 22 2026) forces PBM+insurer owners to divest TN pharmacies by Jul 1 2028; 3 federal lawsuits pending',other='Prompt pay; contraceptive admin fee',depth='SECONDARY'),
@@ -56,13 +56,14 @@ PBM = {
 'CO':dict(floor='YES - independents (commercial): NADAC + Medicaid fee ($14.14 rural), +1%/yr, eff. Jan 1 2026 (HB 25-1222)',awp='Not stated',own='None found',other='PBM paid by flat service fees only (HB 25-1094); audit protections',depth='SECONDARY'),
 'NM':dict(floor='Partial - state employee/school plans: NADAC + Medicaid fee (HB 174)',awp='Not stated',own='None found',other='',depth='SECONDARY'),
 'MN':dict(floor='Partial - Medicaid only: single PBM from Jan 1 2027 paying NADAC/acquisition + FFS fee; $4.50/Rx add-on for small/rural independents through Dec 2026',awp='Not stated',own='None found',other='',depth='SECONDARY'),
-'NC':dict(floor='Partial - Medicaid managed care: no below-acquisition-cost contracts for independents/desert pharmacies, through Jun 2031 (SB 479)',awp='YES - SB 479 (2025)',own='None (owned pharmacies may not be paid more)',other='Anti-steering; PBM fiduciary duty; audit protections; pharmacy-desert tracking',depth='SECONDARY'),
+'NC':dict(floor='Partial - Medicaid managed care: no below-acquisition-cost contracts for independents/desert pharmacies, through Jun 2031 (SB 479)',awp='YES - SB 479 (2025)',own='No (owned pharmacies may not be paid more)',other='Anti-steering; PBM fiduciary duty; audit protections; pharmacy-desert tracking',depth='SECONDARY'),
 'IL':dict(floor='Not stated',awp='Not stated',own='None found',other='Spread-pricing and steering ban; 100% rebate pass-through; critical-access pharmacy funding (HB 1697)',depth='SECONDARY'),
 'TX':dict(floor='Not stated',awp='YES - Tex. Ins. Code 1369.0541',own='None found',other='No retroactive claim adjustments (HB 1236)',depth='SECONDARY'),
 'ME':dict(floor='Not stated',awp='Not stated',own='None found',other='Spread-pricing ban (LD 1580)',depth='SECONDARY'),
 'OK':dict(floor='Not stated',awp='Not stated',own='Ownership ban bill HB 3538 pending',other='Prompt pay; audit protections; below-cost appeals',depth='SECONDARY'),
 'NV':dict(floor='Not stated',awp='Not stated',own='None found',other='Single Medicaid PBM by 2030 (SB 389)',depth='SECONDARY'),
 'FL':dict(floor='Not stated',awp='Not stated',own='None found',other='Prompt pay; anti-steering for delivery',depth='SECONDARY'),
+'NY':dict(floor='No - commercial floor bill (Patient Access to Pharmacy Act, A 5882 / S 5939) VETOED by Gov. Hochul, Dec 2026',awp='Not stated',own='Ownership-ban bills A 6546 / S 9222 were pending as of Mar 2026',other='Prompt pay (Ins. Law 3224-a)',depth='SECONDARY'),
 'PA':dict(floor='Not stated',awp='Not stated',own='Ownership ban bill HB 2050 pending',other='',depth='SECONDARY'),
 }
 rows = []
@@ -85,8 +86,8 @@ for ab, nm in NAMES.items():
         pbm_research_depth=p.get('depth','NOT YET RESEARCHED'),
         src_licensing='NABP UMPJE participating-states page (mod. 2026-11-17); NABP "Which states require the MPJE or UMPJE?" (mod. 2026-09-11); NABP eligibility page (mod. 2026-11-17); NABP eLTP page (mod. 2026-11-03)',
         src_medicaid='CMS Medicaid Covered Outpatient Prescription Drug Reimbursement Information by State, quarter ending Sep 2026',
-        src_pbm='VERIFIED rows: project tracker primary-source research (tracking_config, Dec 2026). SECONDARY rows: Frier Levitt 50-state overview (mod. 2026-10-15) and NADAC-floor list (mod. 2026-10-19); NCPA PBM legislation tracker (Mar 20 2026) and 2025 State Wins',
-        updated='2026-12-02'))
+        src_pbm='VERIFIED rows: project tracker primary-source research (tracking_config, Dec 2026). SECONDARY rows: Frier Levitt 50-state overview (mod. 2026-10-15) and NADAC-floor list (mod. 2026-10-19); NCPA PBM legislation tracker (Mar 20 2026) and 2025 State Wins; NY veto per NCPA release Dec 21 2026',
+        updated='2026-12-22'))
 df = pd.DataFrame(rows)
 df.to_csv('state_licensing_ownership.csv', index=False)
 print(len(df)); print(df.law_exam.value_counts().to_string()); print(df.pbm_research_depth.value_counts().to_string())
