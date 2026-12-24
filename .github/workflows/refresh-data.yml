@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write           # needed to save the updated table back to the repo
+  pages: write              # needed to publish the app with GitHub Pages
+  id-token: write
 
 env:
   OEWS_YEAR: "2025"         # bump each spring when BLS releases new OEWS data
@@ -21,12 +23,14 @@ jobs:
           python-version: "3.12"
       - name: Put files in their folders (does nothing once they are)
         run: |
-          mkdir -p pipeline data/history data/reference
-          for f in fetch_sources.py build_tier1.py; do if [ -f "$f" ]; then git mv "$f" pipeline/; fi; done
-          for f in oews_*_291051.csv; do if [ -f "$f" ]; then git mv "$f" data/history/; fi; done
-          if [ -f oews_areas.csv ]; then git mv oews_areas.csv data/reference/; fi
-          if [ -f national_tier1.csv ]; then git mv national_tier1.csv data/; fi
-          for f in pharmacy-opportunity.zip refresh-data.yml; do if [ -f "$f" ]; then git rm -q "$f"; fi; done
+          mkdir -p pipeline data/history data/reference docs
+          for f in fetch_sources.py build_tier1.py build_state_table.py build_careers.py build_app_data.py pharmacy_counts.py aggregate_pharmacies.py; do if [ -f "$f" ]; then mv -f "$f" pipeline/; fi; done
+          for f in oews_*_291051.csv; do if [ -f "$f" ]; then mv -f "$f" data/history/; fi; done
+          for f in oews_areas.csv pharmacies_by_area.csv careers_content.json metro_points.json; do if [ -f "$f" ]; then mv -f "$f" data/reference/; fi; done
+          for f in national_tier1.csv state_licensing_ownership.csv county_pharmacies.csv DATA_DICTIONARY.md careers.json; do if [ -f "$f" ]; then mv -f "$f" data/; fi; done
+          for f in index.html geo.json logo.png; do if [ -f "$f" ]; then mv -f "$f" docs/; fi; done
+          touch docs/.nojekyll
+          for f in *.zip refresh-data.yml; do if [ -f "$f" ]; then rm -f "$f"; fi; done
       - run: pip install -r requirements.txt
       - name: Download sources (BLS, Census, BEA)
         env:
@@ -35,9 +39,32 @@ jobs:
         run: python pipeline/fetch_sources.py --year "$OEWS_YEAR" --out build/raw
       - name: Build national table
         run: python pipeline/build_tier1.py build/raw data/national_tier1.csv "$OEWS_YEAR"
+      - name: Build careers data (pay by work setting)
+        env:
+          BLS_KEY: ${{ secrets.BLS_KEY }}
+        run: python pipeline/build_careers.py --year "$OEWS_YEAR"
+      - name: Build app data (docs/ is the website)
+        run: python pipeline/build_app_data.py
       - name: Save changes
         run: |
           git config user.name "data-refresh-bot"
           git config user.email "actions@users.noreply.github.com"
           git add -A
           git diff --cached --quiet && echo "No changes" || (git commit -m "Data refresh $(date -u +%Y-%m-%d)" && git push)
+
+  deploy:                     # publishes docs/ as the website
+    needs: refresh
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}   # the commit the refresh job just pushed
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4
