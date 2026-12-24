@@ -1,0 +1,179 @@
+{
+ "careers": [
+  {
+   "id": "hospital",
+   "name": "Hospital & clinical",
+   "blurb": "Inpatient care: order review, rounding with medical teams, IV and sterile compounding, and specialist roles like critical care, oncology and infectious disease.",
+   "path": [
+    "Staff pharmacist jobs often hire new grads.",
+    "Clinical and specialist roles usually ask for a PGY1 residency, and a PGY2 for specialty areas.",
+    "Board certification (for example BCPS) is often expected within a few years."
+   ],
+   "settings": [
+    {
+     "naics": "622000",
+     "label": "Hospitals"
+    }
+   ]
+  },
+  {
+   "id": "ambulatory",
+   "name": "Ambulatory care",
+   "blurb": "Clinic-based care for chronic conditions such as diabetes, hypertension and anticoagulation, often under a collaborative practice agreement with physicians.",
+   "note": "BLS has no “ambulatory care pharmacist” category. These are pharmacists employed by outpatient employers, the closest match. BLS sorts jobs by employer, so clinic pharmacists employed by a hospital system are counted under Hospitals instead.",
+   "path": [
+    "A PGY1 residency is common; a PGY2 in ambulatory care for competitive clinic roles.",
+    "BCACP board certification (BPS) needs one of: a PGY2 in ambulatory care; a PGY1 plus 2 years of practice with at least half in ambulatory care; or 4 years of such practice."
+   ],
+   "settings": [
+    {
+     "naics": "621000",
+     "label": "Ambulatory health care (all)"
+    },
+    {
+     "naics": "621400",
+     "label": "Outpatient care centers"
+    },
+    {
+     "naics": "621100",
+     "label": "Physicians’ offices"
+    },
+    {
+     "naics": "621600",
+     "label": "Home health care"
+    }
+   ]
+  },
+  {
+   "id": "retail",
+   "name": "Community & retail",
+   "blurb": "Dispensing, immunizations, medication reviews and, in some states, test-and-treat services. Includes chains, independents and big-box stores.",
+   "path": [
+    "No residency required. Community PGY1 residencies exist for those wanting clinical or leadership roles.",
+    "Pharmacy manager and ownership tracks build on staff experience."
+   ],
+   "settings": [
+    {
+     "naics": "456110",
+     "label": "Pharmacies & drug stores"
+    },
+    {
+     "naics": "455000",
+     "label": "Big-box & general merchandise stores"
+    }
+   ]
+  },
+  {
+   "id": "federal",
+   "name": "Federal government",
+   "blurb": "VA, Indian Health Service, military and Bureau of Prisons pharmacies. Many roles are clinical, with prescribing authority under scope-of-practice agreements in some systems.",
+   "path": [
+    "Jobs are posted on USAJOBS.",
+    "VA and most federal pharmacist jobs accept an active license from any one US state, so moving doesn’t require a new state license.",
+    "Residencies are offered at many VA sites."
+   ],
+   "settings": [
+    {
+     "naics": "999100",
+     "label": "Federal government"
+    }
+   ]
+  },
+  {
+   "id": "academia",
+   "name": "Academia",
+   "blurb": "Teaching and research at colleges of pharmacy, often combined with clinical practice at a partner site.",
+   "note": "Many pharmacy faculty aren’t classified as pharmacists by BLS, so this undercounts academic jobs.",
+   "path": [
+    "Clinical faculty usually have a PGY1 and PGY2, or a fellowship.",
+    "Research faculty often have a PhD or fellowship training."
+   ],
+   "settings": [
+    {
+     "naics": "611300",
+     "label": "Colleges & universities"
+    }
+   ]
+  },
+  {
+   "id": "managed",
+   "name": "Insurance & managed care",
+   "blurb": "Formulary decisions, prior authorization review, drug utilization programs and clinical programs for health plans.",
+   "note": "Pharmacists working at PBMs may be counted under other employer types.",
+   "path": [
+    "Managed care residencies and fellowships help but aren’t always required.",
+    "Retail or hospital experience with prior authorizations is a common entry point."
+   ],
+   "settings": [
+    {
+     "naics": "524100",
+     "label": "Insurance carriers"
+    }
+   ]
+  },
+  {
+   "id": "industry",
+   "name": "Industry (pharmacist roles)",
+   "blurb": "Drug information, regulatory affairs, drug safety and quality roles at manufacturers, wholesalers and research firms.",
+   "note": "These counts cover only industry jobs that BLS classifies as “pharmacist.” Most MSL, medical affairs, regulatory and R&D jobs held by pharmacists are classified as other occupations, so they aren’t included.",
+   "path": [
+    "Post-PharmD industry fellowships (often 1 to 2 years) are the most common route in.",
+    "Pharmacy experience in a therapeutic area helps for medical information and drug safety roles."
+   ],
+   "settings": [
+    {
+     "naics": "424000",
+     "label": "Drug & other wholesalers"
+    },
+    {
+     "naics": "325400",
+     "label": "Drug manufacturers"
+    },
+    {
+     "naics": "541700",
+     "label": "Research & development firms"
+    }
+   ]
+  },
+  {
+   "id": "msl",
+   "name": "Medical science liaison",
+   "nobls": true,
+   "blurb": "Field-based scientific experts for drug makers. MSLs meet with physicians and researchers about their company’s therapies and clinical trials. Usually covers a multi-state territory with heavy travel.",
+   "survey": {
+    "label": "MSL Society 2025 MSL Salary & Compensation Survey, USA Results",
+    "url": "https://cdn.ymaws.com/members.themsls.org/resource/collection/EB57559F-FDA4-42C4-8455-29B0108DB373/USA.2025_Results.pdf",
+    "n": 263,
+    "med": 203000,
+    "p25": 189500,
+    "p75": 225000,
+    "allmed": 203000,
+    "alln": 607,
+    "newmed": 177000,
+    "newn": 63,
+    "bonuspct": 85,
+    "bonusmed": 40000,
+    "newbonuspct": 17,
+    "pharmd": 43
+   },
+   "path": [
+    "A doctorate is expected: PharmD, PhD or MD. In the US survey, 43% held a PharmD.",
+    "Most new MSLs come from an industry fellowship or a few years of clinical experience in a therapeutic area.",
+    "Some companies hire PharmDs straight out of school, usually at lower pay."
+   ]
+  },
+  {
+   "id": "nuclear",
+   "name": "Nuclear pharmacy",
+   "nobls": true,
+   "blurb": "Preparing and dispensing radioactive drugs used for imaging and therapy, mostly in centralized nuclear pharmacies that supply hospitals. Doses are made before the day’s scans, so shifts often start early in the morning.",
+   "path": [
+    "You must qualify as an Authorized Nuclear Pharmacist under federal rules (NRC, 10 CFR 35.55).",
+    "Route 1: board certification in nuclear pharmacy (BCNP), which needs 4,000 hours of nuclear pharmacy training and experience (up to 2,000 can be academic).",
+    "Route 2: 700 hours of training and experience, including 200 hours of classroom and lab work, plus a written attestation from an authorized nuclear pharmacist.",
+    "Some colleges of pharmacy offer nuclear pharmacy electives that count toward the hours."
+   ],
+   "note": "BLS counts nuclear pharmacists with other pharmacists, and we haven’t found a pay survey we can verify yet, so no pay is shown."
+  }
+ ]
+}

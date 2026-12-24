@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pharmacy Opportunity Tracker</title>
+<meta name="claude:search" content="A research app for pharmacy students that compares US metro areas for pharmacist jobs. Search a city to see pay after cost of living, number of pharmacist jobs, population growth, pharmacies per resident and state licensing rules. Includes a map, a careers view comparing pay by practice setting (hospital, ambulatory care, retail, industry, MSL, nuclear), side-by-side comparison, a job-offer checker and county pharmacy lookup, styled like an iPhone app with a bottom tab bar, in navy and white with a coral accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* iOS-style app: grouped inset lists on a system-gray ground, large titles, bottom tab bar. */
+:root{color-scheme:light;
+  --bg:light-dark(#ffffff,#ffffff);--card:light-dark(#f3f4f8,#1c1c1e);--fill:light-dark(#e6e8ef,#2c2c2e);
+  --ink:light-dark(#000000,#ffffff);--muted:light-dark(#6c6c70,#98989f);--sep:light-dark(#d1d1d6,#38383a);
+  --tint:light-dark(#2b3f7a,#9db0ff);--navy:#1e2a49;--btn:light-dark(#1e2a49,#3a55a0);--accent:light-dark(#e2553e,#ff7c66);--head:light-dark(#1e2a49,#ffffff);--up:light-dark(#1f7a35,#30d158);--down:light-dark(#c4001a,#ff453a);
+  --bar:light-dark(rgba(255,255,255,.94),rgba(22,22,24,.92));
+  --s1:light-dark(#dbe2f3,#1f2c52);--s2:light-dark(#a9b8df,#2f4686);--s3:light-dark(#6c84c6,#5671bf);--s4:light-dark(#36509b,#8ea3e3);--s5:light-dark(#1e2a49,#d3ddff);
+  --land:light-dark(#dde0e8,#1c1c1e);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 var(--font);overflow-x:clip;-webkit-font-smoothing:antialiased;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+main{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:calc(8px + env(safe-area-inset-top,0px))}
+h1{color:var(--head);font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:18px 0 12px;text-wrap:balance}
+h2{font-size:22px;font-weight:700;margin:26px 0 8px;letter-spacing:-.01em}
+.cap{font-size:13px;color:var(--muted);margin:22px 16px 6px}
+.foot{font-size:13px;color:var(--muted);margin:6px 16px 0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:8px}
+/* search field */
+.search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:0 12px;height:44px}
+.search svg{flex:none;opacity:.55}
+.search input{flex:1;border:0;background:transparent;font-size:17px;height:44px;outline:none}
+/* grouped list */
+.list{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 16px;width:100%;border:0;background:transparent;text-align:left;cursor:pointer;position:relative}
+.row + .row::before,.list > details + details > summary::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.list > details + details > summary:has(.ic)::before{left:58px}
+.row:active{background:var(--fill)}
+.row .t{flex:1;display:grid;gap:1px}
+.row .t b{font-weight:500}
+.row .t small{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .v{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.chev{flex:none;width:8px;height:13px;color:var(--sep)}
+.rank{width:22px;color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+/* disclosure rows */
+details summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 16px;cursor:pointer;position:relative}
+details summary::-webkit-details-marker{display:none}
+details summary .t{flex:1;font-weight:500}
+details summary .v{color:var(--muted);font-variant-numeric:tabular-nums}
+details summary .chev{transition:transform .2s}
+details[open] summary .chev{transform:rotate(90deg)}
+.panel{padding:2px 16px 14px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;font-size:15px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0}
+/* nav */
+.nav{display:flex;align-items:center;justify-content:space-between;height:44px;margin-top:4px}
+.back{display:flex;align-items:center;gap:4px;border:0;background:none;color:var(--tint);font-size:17px;padding:0;min-height:44px;cursor:pointer}
+.back svg{width:12px;height:20px}
+.sub{color:var(--muted);font-size:15px;margin:-6px 0 14px}
+/* headline tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border-radius:14px;padding:14px 14px 12px;display:grid;gap:2px;align-content:start}
+.tile .l{font-size:13px;color:var(--muted)}
+.tile .n{font-size:clamp(20px,5.6vw,28px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .d{font-size:13px;color:var(--muted)}
+.up{color:var(--up)}.down{color:var(--down)}
+/* range bar */
+.range{position:relative;height:26px;margin:6px 0 4px}
+.range i{position:absolute;top:11px;height:4px;border-radius:2px}
+.range .tr{left:0;right:0;background:var(--fill)}
+.range .iq{background:var(--s3)}
+.range .md{top:5px;width:2px;height:16px;background:var(--ink);border-radius:1px}
+.range .you{top:6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--accent);border:2px solid var(--card)}
+.rl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.split{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--fill);margin:8px 0 6px;gap:2px}
+.split span{display:block;height:100%}
+/* buttons */
+.btns{display:grid;gap:10px;margin-top:18px}
+.btn{display:block;width:100%;min-height:50px;border:0;border-radius:12px;background:var(--btn);color:#fff;font-size:17px;font-weight:600;cursor:pointer}
+.btn.plain{background:var(--card);color:var(--tint)}
+.btn[disabled]{opacity:.45;cursor:default}
+/* segmented */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:7px;min-height:34px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+/* map */
+.mapcard{background:var(--card);border-radius:14px;padding:8px;margin-top:12px}
+svg.map{display:block;width:100%;height:auto}
+.map .land{fill:var(--land)}.map .mesh{fill:none;stroke:var(--card);stroke-width:1.2}
+.map circle{stroke:var(--card);stroke-width:1;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);padding:6px 8px 4px}
+.legend span{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.legend i{width:10px;height:10px;border-radius:50%}
+select.pill{appearance:none;-webkit-appearance:none;border:0;background:var(--card);border-radius:10px;min-height:44px;padding:0 34px 0 14px;font-size:16px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 19px,calc(100% - 13px) 19px;background-size:5px 5px;background-repeat:no-repeat}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+/* form rows */
+.field{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;position:relative}
+.field + .field::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.field label{flex:none;width:7.5em}
+.field input{flex:1;border:0;background:transparent;font-size:17px;text-align:right;min-height:46px;outline:none}
+/* compare */
+.cmp{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}
+.cmp th,.cmp td{padding:10px 6px;text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+.cmp th:first-child,.cmp td:first-child{text-align:left;color:var(--muted);padding-left:16px}
+.cmp th{font-weight:600;font-size:12.5px;color:var(--ink);letter-spacing:-.01em}
+@media(max-width:480px){.cmp{font-size:14px}}
+.cmp tr + tr td{border-top:.5px solid var(--sep)}
+.cmp td.h{color:var(--muted);font-size:13px;padding-top:16px;padding-bottom:4px}
+.cmp td small{display:block;font-size:12px;color:var(--muted);opacity:.85}
+.cmp td:first-child,.cmp th:first-child{color:var(--ink);width:31%;padding-left:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border-radius:999px;padding:6px 6px 6px 12px;font-size:15px}
+.chip button{border:0;background:var(--fill);border-radius:50%;width:22px;height:22px;line-height:1;cursor:pointer;color:var(--muted)}
+.big{font-size:44px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--fill);color:var(--muted)}
+.badge.ok{color:var(--up)}.badge.no{color:var(--down)}
+.loading{color:var(--muted);padding:40px 0;text-align:center}
+.results:empty{display:none}
+/* brand */
+.hero{background:var(--navy);color:#fff;border-radius:22px;padding:18px 18px 18px;margin-top:10px}
+.hero img{display:block;height:44px;width:auto;border-radius:999px;box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
+.hero .brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hero .brand span{font-size:17px;font-weight:600;letter-spacing:.01em;color:#fff}
+.hero h1{color:#fff;margin:18px 0 4px;font-size:clamp(26px,7.4vw,34px)}
+.hero p{margin:0 0 16px;color:#c9d3ee;font-size:16px}
+.hero .search{background:#fff;color:#1e2a49}
+.hero .search input{color:#1e2a49}.hero .search input::placeholder{color:#6b7591}
+.tile.lead{background:var(--navy);color:#fff}.tile.lead .l,.tile.lead .d{color:#c9d3ee}.tile.lead .d.up{color:#86e3a6}.tile.lead .d.down{color:#ffb3a7}
+.brandline{display:flex;align-items:center;gap:10px;justify-content:center;margin:22px 0 4px;font-size:13px;color:var(--muted)}
+.brandline img{height:22px;width:auto}
+details summary .ic,.row .ic{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff}
+.ic svg{width:18px;height:18px}
+/* careers */
+.crow{display:grid;gap:6px;padding:12px 16px;width:100%;border:0;background:transparent;text-align:left;cursor:pointer;position:relative}
+.crow + .crow::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.crow:active{background:var(--fill)}
+.crow .top{display:flex;align-items:center;gap:10px}
+.crow .top .t{flex:1;display:grid;gap:1px}.crow .top b{font-weight:500}.crow .top small{font-size:14px;color:var(--muted)}
+.crow .top .v{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.cbar{position:relative;height:14px}
+.cbar i{position:absolute;top:5px;height:4px;border-radius:2px}
+.cbar .tr{left:0;right:0;background:var(--fill)}
+.cbar .iq{background:var(--s3)}.cbar .iq.sv{background:var(--accent)}
+.cbar .md{top:1px;width:2px;height:12px;background:var(--ink);border-radius:1px}
+.cbar .ref{top:0;width:0;height:14px;border-left:1.5px dashed var(--muted);opacity:.7}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:0 16px 10px;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;font-weight:600;padding:1px 7px;border-radius:6px;background:light-dark(#e2553e1a,#ff7c6626);color:light-dark(#b23a26,#ff9a88);white-space:nowrap}
+.steps{margin:0;padding:0 0 0 20px;font-size:15px;display:grid;gap:8px}
+.prose{font-size:16px;margin:0}
+/* tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabbar nav{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.tabbar a{display:grid;justify-items:center;gap:2px;padding:7px 0 6px;color:var(--muted);text-decoration:none;font-size:10.5px;font-weight:500;min-height:50px}
+.tabbar a svg{width:26px;height:26px}
+.tabbar a[aria-current=page]{color:var(--tint)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <p class="loading" id="loading">Loading pharmacist data for 391 metros…</p>
+
+  <!-- SEARCH -->
+  <section id="v-home" hidden>
+    <header class="hero">
+    <img src="logo.png" alt="Doserra Health" width="230" height="44">
+    <h1>Pharmacy Opportunity Tracker</h1>
+    <p>Where pharmacists find their fair market value.</p>
+    <div class="search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search a city" autocomplete="off" aria-label="Search a city"></div>
+    </header>
+    <div id="results" class="results"></div>
+    <div id="suggest"></div>
+    <p class="foot" style="margin-top:22px">Something missing or confusing? <a href="https://docs.google.com/forms/d/e/1FAIpQLSe0P4ky-gxYNxkPBOYOqdiqOg6htw8Fsb-jhSQEaFVa6uc9cw/viewform" target="_blank" rel="noopener" style="color:var(--tint)">Tell us in a 1-minute form</a>.</p>
+    <p class="foot">Pay is from BLS (May 2025) and runs about a year behind. Pay after cost of living uses BEA's 2025 local price levels. A student research tool, not career or legal advice.</p>
+  </section>
+
+  <!-- METRO -->
+  <section id="v-metro" hidden></section>
+
+  <!-- EXPLORE -->
+  <section id="v-explore" hidden>
+    <h1>Explore</h1>
+    <div class="seg" id="metricSeg" role="group" aria-label="Rank metros by"></div>
+    <div class="mapcard"><svg class="map" id="map" viewBox="0 0 975 610" role="img" aria-label="Map of US metros"></svg><div class="legend" id="legend"></div></div>
+    <div class="filters">
+      <select class="pill" id="stateFilter" aria-label="State"><option value="">All states</option></select>
+      <select class="pill" id="sizeFilter" aria-label="Metro size"><option value="0">Any size</option><option value="250000">250k+ people</option><option value="1000000">1M+ people</option></select>
+    </div>
+    <p class="cap" id="rankCap">Top 25</p>
+    <div class="list" id="rank"></div>
+  </section>
+
+  <!-- CAREERS -->
+  <section id="v-careers" hidden>
+    <h1>Careers</h1>
+    <p class="sub" style="margin-top:-4px">Pharmacist pay by type of work, nationwide. Tap a path for what it takes to get there.</p>
+    <p class="cap">Median pay, with the middle half shaded</p>
+    <div class="list" id="careerList"></div>
+    <p class="cap">Not counted by BLS</p>
+    <div class="list" id="careerList2"></div>
+    <p class="foot" id="careerFoot"></p>
+  </section>
+  <section id="v-career" hidden></section>
+
+  <!-- COMPARE -->
+  <section id="v-compare" hidden>
+    <h1>Compare</h1>
+    <div class="search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="cq" type="search" placeholder="Add a city" autocomplete="off" aria-label="Add a city to compare"></div>
+    <div id="cresults" class="results"></div>
+    <div class="chips" id="chips"></div>
+    <div class="list" style="overflow-x:auto"><table class="cmp" id="cmp"></table></div>
+    <p class="foot">Up to 3 metros. "US typical" is the median of all 391 metros.</p>
+  </section>
+
+  <!-- OFFER -->
+  <section id="v-offer" hidden>
+    <h1>Check an offer</h1>
+    <p class="cap" style="margin-top:0">Your offer</p>
+    <div class="list">
+      <div class="field"><label for="offSalary">Salary</label><input id="offSalary" type="number" inputmode="decimal" min="0" step="1000"></div>
+      <div class="field"><label for="offHours">Hours / week</label><input id="offHours" type="number" inputmode="decimal" min="1" max="80" step="1"></div>
+      <div class="field"><label for="offMetro">City</label><input id="offMetro" type="text" list="metroList" autocomplete="off" placeholder="Search a city"></div>
+    </div>
+    <p class="foot" id="offEx">Example values. Replace them with your offer.</p>
+    <div id="offOut"></div>
+  </section>
+
+  <!-- MORE -->
+  <section id="v-more" hidden>
+    <h1>More</h1>
+    <p class="cap" style="margin-top:0">County pharmacy access</p>
+    <div class="search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="cty" type="search" list="countyList" placeholder="Search a county" autocomplete="off" aria-label="Search a county"></div>
+    <div id="ctyOut" style="margin-top:10px"></div>
+    <p class="cap">Help shape this app</p>
+    <div class="list">
+      <a class="row" id="fbBtn" href="https://docs.google.com/forms/d/e/1FAIpQLSe0P4ky-gxYNxkPBOYOqdiqOg6htw8Fsb-jhSQEaFVa6uc9cw/viewform" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span class="t"><b>Give feedback</b><small>A short Google Form, no sign-in needed</small></span><svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+    </div>
+    <p class="cap">About the data</p>
+    <div class="list">
+      <details><summary><span class="t">Sources and dates</span><svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="panel"><dl class="kv" id="srcList"></dl></div></details>
+      <details><summary><span class="t">How to read it</span><svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="panel" style="font-size:15px">
+        <p style="margin:0 0 8px"><b>Pay after cost of living</b> is median pharmacist pay divided by the area's price level (US = 100). Use it to compare places fairly.</p>
+        <p style="margin:0 0 8px"><b>Pharmacist jobs</b> counts pharmacists employed in every setting: retail, hospital, clinic, mail order, government. It is not job openings.</p>
+        <p style="margin:0 0 8px"><b>Area growth</b> is population change over five years (Census). A dash means the metro's boundaries changed, so growth can't be measured fairly.</p>
+        <p style="margin:0 0 8px"><b>Pharmacies</b> are community pharmacies in Medicare's networks (CMS, 2026 Q3). "Chain" means a known brand, or 4+ stores under one owner.</p>
+        <p style="margin:0">Nothing is estimated. If an agency doesn't publish a number, it shows as a dash.</p>
+      </div></details>
+      <details><summary><span class="t">State rules: what the labels mean</span><svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><div class="panel" style="font-size:15px">
+        <p style="margin:0 0 8px"><span class="badge ok">Verified</span> checked against the law itself. <span class="badge">Secondary</span> from law-firm or NCPA summaries. <span class="badge no">Not yet researched</span> a blank doesn't mean "no law".</p>
+        <p style="margin:0">Federal appeals courts ruled in 2026 that any-willing-pharmacy laws can't be enforced against self-funded employer plans. Payment-floor laws were left intact.</p>
+      </div></details>
+    </div>
+    <div class="brandline"><img src="logo.png" alt="Doserra Health" width="115" height="22">Pharmacy Opportunity Tracker</div>
+    <p class="foot" style="margin-top:14px;text-align:center">A student research tool built from public government data. Not legal, financial or career advice. Check licensing rules with each state board.</p>
+  </section>
+</main>
+
+<datalist id="metroList"></datalist><datalist id="countyList"></datalist>
+
+<div class="tabbar"><nav aria-label="Sections">
+  <a href="#home" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>Search</a>
+  <a href="#explore" data-tab="explore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Explore</a>
+  <a href="#careers" data-tab="careers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/></svg>Careers</a>
+  <a href="#compare" data-tab="compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 20V10M12 20V4M18 20v-7"/></svg>Compare</a>
+  <a href="#offer" data-tab="offer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/></svg>Offer</a>
+  <a href="#more" data-tab="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>More</a>
+</nav></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n0 = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+const n1 = v => v == null ? '–' : Number(v).toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const usd = v => v == null ? '–' : '$' + Math.round(v).toLocaleString('en-US');
+const usdk = v => v == null ? '–' : '$' + Math.round(v / 1000) + 'k';
+const pct = (v, d = 1) => v == null ? '–' : Number(v).toFixed(d) + '%';
+const sgn = (v, d = 1) => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d) + '%';
+const median = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const ICONS = {
+  pay: ['#1e2a49', '<path d="M12 3v18M16.5 7.5c-.8-1.3-2.5-2-4.5-2-2.6 0-4.5 1.3-4.5 3.2 0 4.5 9 2.3 9 6.8 0 1.9-1.9 3.2-4.5 3.2-2.1 0-3.9-.8-4.7-2.2"/>'],
+  rx: ['#e2553e', '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M8 9V6a4 4 0 0 1 8 0v3M12 12v5M9.5 14.5h5"/>'],
+  people: ['#1f9e8f', '<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="10" r="2.3"/><path d="M15.5 15.2c2.4-.4 4.4.9 5 3.8"/>'],
+  rules: ['#5b5bd6', '<path d="M12 3 4 6v5c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6z"/><path d="m8.8 12 2.2 2.2 4.4-4.4"/>'],
+  path: ['#1f9e8f', '<path d="M4 20 10 6l4 8 2-4 4 10"/>'],
+  info: ['#8e8e93', '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5v.5"/>'],
+};
+const IC = k => `<span class="ic" style="background:${ICONS[k][0]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k][1]}</svg></span>`;
+const CHEV = '<svg class="chev" viewBox="0 0 8 13"><path d="M1 1l5.5 5.5L1 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const store = { get(k, d) { try { const v = localStorage.getItem('po:' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem('po:' + k, JSON.stringify(v)); } catch (_) {} } };
+
+let D, G, CR, careerById = {}, byCode = {}, current = 'home', lastTab = 'home', metric = 'colmed', compare = store.get('compare', ['47900', '17410', '26900']);
+const statesOf = m => m.name.split(',').pop().trim().split('-').filter(s => /^[A-Z]{2}$/.test(s));
+const short = m => m.name.split(',')[0].split('-')[0] + ', ' + (statesOf(m)[0] || m.st);
+
+/* ---------- routing ---------- */
+const TABS = ['home', 'explore', 'careers', 'compare', 'offer', 'more'];
+function show(view, code) {
+  current = view;
+  ['home', 'metro', 'explore', 'careers', 'career', 'compare', 'offer', 'more'].forEach(v => { $('#v-' + v).hidden = v !== view; });
+  if (TABS.includes(view)) lastTab = view;
+  document.querySelectorAll('.tabbar a').forEach(a => { if (a.dataset.tab === (view === 'metro' ? lastTab : view === 'career' ? 'careers' : view)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (view === 'metro') renderMetro(code);
+  if (view === 'career') renderCareer(code);
+  if (view === 'compare') renderCompare();
+  window.scrollTo(0, 0);
+}
+/* In-app navigation keeps its own "back" target instead of relying on browser
+   history, which the sandboxed viewer frame doesn't handle reliably. */
+let prevView = 'home';
+function openView(h) {
+  if (h.startsWith('m-') && byCode[h.slice(2)]) return show('metro', h.slice(2));
+  if (h.startsWith('c-') && careerById[h.slice(2)]) return show('career', h.slice(2));
+  show(TABS.includes(h) ? h : 'home');
+}
+function go(hash) {
+  if (hash.startsWith('m-') && current !== 'metro') prevView = current;
+  openView(hash);
+  try { history.replaceState(null, '', '#' + hash); } catch (_) {}
+}
+function route() { openView(location.hash.slice(1)); }
+window.addEventListener('hashchange', route);
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  e.preventDefault(); go(a.getAttribute('href').slice(1));
+});
+
+/* ---------- shared bits ---------- */
+const row = (m, val, sub, rank) => `<button class="row" data-go="m-${esc(m.code)}">${rank ? `<span class="rank">${rank}</span>` : ''}<span class="t"><b>${esc(short(m))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="v">${val}</span>${CHEV}</button>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+function searchMetros(t) {
+  t = t.trim().toLowerCase(); if (t.length < 2) return [];
+  return D.metros.filter(m => m.name.toLowerCase().includes(t)).sort((a, b) => (b.pop || 0) - (a.pop || 0)).slice(0, 8);
+}
+function rangeBar(m, you) {
+  if (m.p10 == null || m.p90 == null) return '';
+  const lo = Math.min(m.p10, you ?? m.p10), hi = Math.max(m.p90, you ?? m.p90), w = v => ((v - lo) / ((hi - lo) || 1) * 100).toFixed(1);
+  return `<div class="range" aria-hidden="true"><i class="tr"></i>${m.p25 != null && m.p75 != null ? `<i class="iq" style="left:${w(m.p25)}%;width:${(w(m.p75) - w(m.p25)).toFixed(1)}%"></i>` : ''}${m.med != null ? `<i class="md" style="left:${w(m.med)}%"></i>` : ''}${you != null ? `<i class="you" style="left:${w(you)}%"></i>` : ''}</div>
+  <div class="rl"><span>Low ${usdk(m.p10)}</span><span>Middle half shaded</span><span>High ${usdk(m.p90)}</span></div>`;
+}
+const fee = r => r.medicaid_fee_min == null ? 'Formula' : r.medicaid_fee_min === r.medicaid_fee_max ? '$' + r.medicaid_fee_min.toFixed(2) : '$' + r.medicaid_fee_min.toFixed(2) + '–$' + r.medicaid_fee_max.toFixed(2);
+const depth = d => d === 'VERIFIED' ? '<span class="badge ok">Verified</span>' : d === 'SECONDARY' ? '<span class="badge">Secondary</span>' : '<span class="badge no">Not yet researched</span>';
+
+/* ---------- search ---------- */
+function renderSuggest() {
+  const big = D.metros.filter(m => (m.pop || 0) >= 250000);
+  const topPay = big.filter(m => m.colmed != null).sort((a, b) => b.colmed - a.colmed).slice(0, 5);
+  const topGrow = big.filter(m => m.growth != null).sort((a, b) => b.growth - a.growth).slice(0, 5);
+  const recent = store.get('recent', []).map(c => byCode[c]).filter(Boolean).slice(0, 3);
+  $('#suggest').innerHTML =
+    (recent.length ? `<p class="cap">Recently viewed</p><div class="list">${recent.map(m => row(m, usdk(m.colmed), 'Pay after cost of living')).join('')}</div>` : '') +
+    `<p class="cap">Best pay after cost of living</p><div class="list">${topPay.map(m => row(m, usdk(m.colmed), n0(m.emp) + ' pharmacist jobs')).join('')}</div>` +
+    `<p class="cap">Fastest-growing areas</p><div class="list">${topGrow.map(m => row(m, `<span class="up">${sgn(m.growth)}</span>`, 'Population, 5 years')).join('')}</div>` +
+    `<p class="foot">Metros with 250,000+ people.</p>`;
+}
+function bindSearch(input, out, onPick) {
+  input.addEventListener('input', () => {
+    const hits = searchMetros(input.value);
+    out.innerHTML = hits.length ? `<div class="list" style="margin-top:10px">${hits.map(m => onPick ? `<button class="row" data-pick="${esc(m.code)}"><span class="t"><b>${esc(short(m))}</b><small>${esc(m.name)}</small></span><span class="v">Add</span></button>` : row(m, usdk(m.colmed), m.name)).join('')}</div>` : (input.value.trim().length >= 2 ? `<p class="foot" style="margin-top:10px">No metro matches. Try a nearby larger city.</p>` : '');
+    if (onPick) out.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { onPick(b.dataset.pick); input.value = ''; out.innerHTML = ''; });
+  });
+}
+
+/* ---------- metro ---------- */
+function renderMetro(code) {
+  const m = byCode[code]; if (!m) return;
+  const rec = [code, ...store.get('recent', []).filter(c => c !== code)].slice(0, 6); store.set('recent', rec);
+  const sts = statesOf(m), stMain = sts.includes(m.st) ? m.st : sts[0];
+  const growthTile = m.growth != null ? `<span class="n ${m.growth >= 0 ? 'up' : 'down'}">${sgn(m.growth)}</span><span class="d">Population, 5 yrs</span>` : `<span class="n">–</span><span class="d">Boundaries changed</span>`;
+  const indep = m.rx ? (m.rxind || 0) / m.rx * 100 : 0, chain = m.rx ? (m.rxchain || 0) / m.rx * 100 : 0;
+  const rulesFor = ab => { const r = D.rules[ab]; if (!r) return '<p class="note">No state rules on file.</p>';
+    return `<dl class="kv"><dt>Law exam</dt><dd>${esc(r.law_exam)}${r.law_exam_confidence !== 'confirmed' ? ' (presumed)' : ''}</dd>
+      <dt>Medicaid fee per Rx</dt><dd>${fee(r)}</dd>
+      <dt>PBM payment floor</dt><dd>${r.pbm_reimbursement_floor ? (/^(YES|Partial)/i.test(r.pbm_reimbursement_floor) ? 'Yes' : /^No/i.test(r.pbm_reimbursement_floor) ? 'No' : 'See note') : '–'}</dd>
+      <dt>Research</dt><dd>${depth(r.pbm_research_depth)}</dd></dl>
+      ${r.law_exam_notes ? `<p class="note">${esc(r.law_exam_notes)}</p>` : ''}
+      ${r.pbm_reimbursement_floor && !/^No$/i.test(r.pbm_reimbursement_floor) ? `<p class="note">${esc(r.pbm_reimbursement_floor)}</p>` : ''}
+      <p class="note">${esc(r.license_transfer)}</p>`; };
+  $('#v-metro').innerHTML = `
+    <div class="nav"><button class="back" id="back"><svg viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button></div>
+    <h1>${esc(short(m))}</h1>
+    <p class="sub">${esc(m.name)} metro area</p>
+    <div class="tiles">
+      <div class="tile lead"><span class="l">Pay after cost of living</span><span class="n">${usdk(m.colmed)}</span><span class="d">Median ${usdk(m.med)}</span></div>
+      <div class="tile"><span class="l">Pharmacist jobs</span><span class="n">${n0(m.emp)}</span><span class="d ${m.empchg > 0 ? 'up' : m.empchg < 0 ? 'down' : ''}">${m.empchg == null ? 'Change n/a' : sgn(m.empchg) + ' in a year'}</span></div>
+      <div class="tile"><span class="l">Area growth</span>${growthTile}</div>
+    </div>
+    <p class="cap">Details</p>
+    <div class="list">
+      <details><summary>${IC('pay')}<span class="t">Pay</span><span class="v">${usd(m.med)}</span>${CHEV}</summary><div class="panel">
+        ${rangeBar(m)}
+        <dl class="kv" style="margin-top:10px"><dt>Starting pay (25th percentile)</dt><dd>${usd(m.p25)}</dd><dt>Experienced (75th percentile)</dt><dd>${usd(m.p75)}</dd><dt>Median hourly</dt><dd>${m.hmed != null ? '$' + m.hmed.toFixed(2) : '–'}</dd><dt>Starting pay after cost of living</dt><dd>${usd(m.colp25)}</dd><dt>Local prices (US = 100)</dt><dd>${n1(m.rpp)}</dd></dl>
+        <p class="note">BLS, May 2025. All settings: retail, hospital, clinic and more.</p></div></details>
+      <details><summary>${IC('rx')}<span class="t">Pharmacies</span><span class="v">${n1(m.rx100k)} per 100k</span>${CHEV}</summary><div class="panel">
+        <div class="split" aria-hidden="true"><span style="width:${chain.toFixed(1)}%;background:var(--s4)"></span><span style="width:${indep.toFixed(1)}%;background:var(--accent)"></span></div>
+        <dl class="kv"><dt>Community pharmacies</dt><dd>${n0(m.rx)}</dd><dt>Chain</dt><dd>${n0(m.rxchain)}</dd><dt>Independent</dt><dd>${n0(m.rxind)} (${pct(m.pind, 0)})</dd><dt>Pharmacists per 100k people</dt><dd>${n0(m.rph100k)}</dd><dt>Concentration vs US</dt><dd>${m.lq != null ? m.lq.toFixed(2) + '×' : '–'}</dd></dl>
+        <p class="note">Fewer pharmacies per resident can mean less competition for a new store. US average is about 17 per 100k. CMS, 2026 Q3.</p></div></details>
+      <details><summary>${IC('people')}<span class="t">People</span><span class="v">${n0(m.pop)}</span>${CHEV}</summary><div class="panel">
+        <dl class="kv"><dt>Median age</dt><dd>${n1(m.age)}</dd><dt>Household income</dt><dd>${usd(m.inc)}</dd><dt>Age 65+</dt><dd>${pct(m.p65)}</dd><dt>Uninsured</dt><dd>${pct(m.unins)}</dd><dt>Hispanic</dt><dd>${pct(m.hisp, 0)}</dd><dt>White</dt><dd>${pct(m.white, 0)}</dd><dt>Black</dt><dd>${pct(m.black, 0)}</dd><dt>Asian</dt><dd>${pct(m.asian, 0)}</dd></dl>
+        <p class="note">Census ACS 2020–2024.</p></div></details>
+      <details><summary>${IC('rules')}<span class="t">State rules</span><span class="v">${esc(sts.join(', '))}</span>${CHEV}</summary><div class="panel">
+        ${sts.length > 1 ? `<div class="seg" id="stSeg" style="margin-bottom:12px">${sts.map(s => `<button data-st="${s}" aria-pressed="${s === stMain}">${s}</button>`).join('')}</div>` : ''}
+        <div id="stRules">${rulesFor(stMain)}</div></div></details>
+    </div>
+    <div class="btns">
+      <button class="btn" id="mCmp">${compare.includes(m.code) ? 'In your compare list' : 'Add to Compare'}</button>
+      <button class="btn plain" id="mOffer">Check a job offer here</button>
+    </div>`;
+  $('#back').onclick = () => go(TABS.includes(prevView) ? prevView : lastTab);
+  document.querySelectorAll('#stSeg button').forEach(b => b.onclick = () => { document.querySelectorAll('#stSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#stRules').innerHTML = rulesFor(b.dataset.st); });
+  const cb = $('#mCmp'); cb.disabled = compare.includes(m.code);
+  cb.onclick = () => { addCompare(m.code); cb.textContent = 'In your compare list'; cb.disabled = true; };
+  $('#mOffer').onclick = () => { $('#offMetro').value = m.name; $('#offEx').hidden = true; renderOffer(); go('offer'); };
+}
+
+/* ---------- explore ---------- */
+const METRICS = [
+  {k: 'colmed', label: 'Pay', cap: 'Pay after cost of living', f: usdk},
+  {k: 'emp', label: 'Jobs', cap: 'Pharmacist jobs', f: n0},
+  {k: 'growth', label: 'Growth', cap: 'Population growth, 5 years', f: v => sgn(v)},
+  {k: 'rx100k', label: 'Pharmacies', cap: 'Pharmacies per 100k people', f: n1},
+];
+const SEQ = ['--s1', '--s2', '--s3', '--s4', '--s5'];
+function vis() { const st = $('#stateFilter').value, min = +$('#sizeFilter').value; return D.metros.filter(m => (!st || statesOf(m).includes(st)) && (m.pop || 0) >= min); }
+function renderExplore() {
+  const M = METRICS.find(x => x.k === metric), v = vis(), set = new Set(v.map(m => m.code));
+  const sorted = D.metros.map(m => m[metric]).filter(x => x != null).sort((a, b) => a - b), th = [.2, .4, .6, .8].map(q => sorted[Math.floor(q * (sorted.length - 1))]);
+  const bin = x => { if (x == null) return -1; let i = 0; while (i < 4 && x > th[i]) i++; return i; };
+  const pts = D.metros.filter(m => m.xy && set.has(m.code)).sort((a, b) => (b.pop || 0) - (a.pop || 0));
+  $('#map').innerHTML = G.states.map(s => `<path class="land" d="${s.d}"/>`).join('') + `<path class="mesh" d="${G.mesh}"/>` +
+    pts.map(m => { const b = bin(m[metric]); return `<circle data-go="m-${esc(m.code)}" cx="${m.xy[0]}" cy="${m.xy[1]}" r="${Math.max(3, Math.min(18, Math.sqrt((m.pop || 0) / 1e6) * 6)).toFixed(1)}" style="fill:${b < 0 ? 'var(--sep)' : `var(${SEQ[b]})`}"><title>${esc(short(m))}: ${M.f(m[metric])}</title></circle>`; }).join('');
+  $('#legend').innerHTML = SEQ.map((c, i) => `<span><i style="background:var(${c})"></i>${i === 0 ? 'under ' + M.f(th[0]) : i === 4 ? M.f(th[3]) + '+' : M.f(th[i - 1]) + '–' + M.f(th[i])}</span>`).join('');
+  const top = v.filter(m => m[metric] != null).sort((a, b) => b[metric] - a[metric]).slice(0, 25);
+  $('#rankCap').textContent = `${M.cap}: top ${top.length}`;
+  $('#rank').innerHTML = top.map((m, i) => row(m, metric === 'growth' ? `<span class="${m.growth >= 0 ? 'up' : 'down'}">${M.f(m[metric])}</span>` : M.f(m[metric]), null, i + 1)).join('') || '<p class="foot" style="padding:14px 0">No metros match these filters.</p>';
+}
+
+/* ---------- careers ---------- */
+const AX = [110000, 230000];
+const axPos = v => Math.max(0, Math.min(100, (v - AX[0]) / (AX[1] - AX[0]) * 100)).toFixed(1);
+function cbar(p25, med, p75, survey) {
+  return `<div class="cbar" aria-hidden="true"><i class="tr"></i><i class="ref" style="left:${axPos(CR.all.med)}%"></i>${p25 != null ? `<i class="iq${survey ? ' sv' : ''}" style="left:${axPos(p25)}%;width:${(axPos(p75) - axPos(p25)).toFixed(1)}%"></i>` : ''}${med != null ? `<i class="md" style="left:${axPos(med)}%"></i>` : ''}</div>`;
+}
+function renderCareers() {
+  const withPay = CR.careers.filter(c => !c.nobls).sort((a, b) => b.bls[0].med - a.bls[0].med);
+  const axis = `<div class="axis"><span>${usdk(AX[0])}</span><span>Dashed line: all pharmacists ${usdk(CR.all.med)}</span><span>${usdk(AX[1])}</span></div>`;
+  $('#careerList').innerHTML = withPay.map(c => { const b = c.bls[0];
+    return `<button class="crow" data-go="c-${c.id}"><span class="top"><span class="t"><b>${esc(c.name)}</b><small>${n0(b.emp)} pharmacist jobs</small></span><span class="v">${usdk(b.med)}</span>${CHEV}</span>${cbar(b.p25, b.med, b.p75)}</button>`; }).join('') + axis;
+  $('#careerList2').innerHTML = CR.careers.filter(c => c.nobls).map(c => { const s = c.survey;
+    return `<button class="crow" data-go="c-${c.id}"><span class="top"><span class="t"><b>${esc(c.name)}</b><small>${s ? 'Industry survey, PharmD holders' : 'No pay data yet'}</small></span>${s ? `<span class="tag">Survey</span><span class="v">${usdk(s.med)}</span>` : '<span class="v" style="color:var(--muted);font-weight:400">–</span>'}${CHEV}</span>${s ? cbar(s.p25, s.med, s.p75, true) : ''}</button>`; }).join('') + axis;
+  $('#careerFoot').textContent = 'BLS, May 2025 (about a year behind). National figures, not adjusted for cost of living: BLS doesn\u2019t split pay by work setting for cities or states. Jobs are pharmacists employed, not openings.';
+}
+function renderCareer(id) {
+  const c = careerById[id]; if (!c) return;
+  const b = c.bls && c.bls[0], s = c.survey;
+  let tiles;
+  if (b) tiles = `<div class="tile lead"><span class="l">Median pay</span><span class="n">${usdk(b.med)}</span><span class="d ${b.med >= CR.all.med ? 'up' : 'down'}">${sgn((b.med / CR.all.med - 1) * 100, 0)} vs all</span></div>
+    <div class="tile"><span class="l">Pharmacist jobs</span><span class="n">${n0(b.emp)}</span><span class="d">Nationwide</span></div>
+    <div class="tile"><span class="l">Share of all pharmacists</span><span class="n">${(b.emp / CR.all.emp * 100).toFixed(1)}%</span><span class="d">of ${n0(CR.all.emp)}</span></div>`;
+  else if (s) tiles = `<div class="tile lead"><span class="l">Median base pay</span><span class="n">${usdk(s.med)}</span><span class="d">PharmD holders</span></div>
+    <div class="tile"><span class="l">First-year median</span><span class="n">${usdk(s.newmed)}</span><span class="d">All degrees</span></div>
+    <div class="tile"><span class="l">Got a bonus</span><span class="n">${s.bonuspct}%</span><span class="d">Median ${usdk(s.bonusmed)}</span></div>`;
+  else tiles = `<div class="tile"><span class="l">Median pay</span><span class="n">–</span><span class="d">Not measured</span></div>
+    <div class="tile"><span class="l">Pharmacist jobs</span><span class="n">–</span><span class="d">Not counted</span></div>
+    <div class="tile"><span class="l">Training</span><span class="n">700+</span><span class="d">hours required</span></div>`;
+  const kvRow = x => `<dt>${esc(x.label)}<br><span style="font-size:13px">${n0(x.emp)} jobs</span></dt><dd>${usd(x.med)}<br><span style="font-size:13px;color:var(--muted)">${usdk(x.p25)}–${usdk(x.p75)}</span></dd>`;
+  const payPanel = b ? `<details open><summary>${IC('pay')}<span class="t">Pay</span><span class="v">${usd(b.med)}</span>${CHEV}</summary><div class="panel">
+      <dl class="kv"><dt>Starting (25th percentile)</dt><dd>${usd(b.p25)}</dd><dt>Median</dt><dd>${usd(b.med)}</dd><dt>Experienced (75th percentile)</dt><dd>${usd(b.p75)}</dd><dt>Average</dt><dd>${usd(b.mean)}</dd><dt>All pharmacists, median</dt><dd>${usd(CR.all.med)}</dd></dl>
+      ${c.bls.length > 1 ? `<p class="note" style="margin:14px 0 8px;color:var(--ink);font-weight:600">By employer type</p><dl class="kv">${c.bls.map(kvRow).join('')}</dl>` : ''}
+      <p class="note">BLS OEWS, May 2025, national. Not adjusted for cost of living.</p></div></details>`
+    : s ? `<details open><summary>${IC('pay')}<span class="t">Pay</span><span class="tag">Survey</span>${CHEV}</summary><div class="panel">
+      <dl class="kv"><dt>PharmD holders, median base</dt><dd>${usd(s.med)}</dd><dt>PharmD holders, middle half</dt><dd>${usdk(s.p25)}–${usdk(s.p75)}</dd><dt>All MSLs, median base</dt><dd>${usd(s.allmed)}</dd><dt>Under 1 year in role, median base</dt><dd>${usd(s.newmed)}</dd><dt>Got a bonus (all)</dt><dd>${s.bonuspct}%, median ${usd(s.bonusmed)}</dd><dt>Got a bonus (under 1 year)</dt><dd>${s.newbonuspct}%</dd></dl>
+      <p class="note">${esc(s.label)}. ${n0(s.alln)} US MSLs, senior MSLs and medical advisors reported pay (${n0(s.n)} with a PharmD). Self-reported by members, so it may lean toward experienced MSLs. This is not government data. <a href="${esc(s.url)}" style="color:var(--tint)">Read the report</a></p></div></details>` : '';
+  $('#v-career').innerHTML = `
+    <div class="nav"><button class="back" id="cback"><svg viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Careers</button></div>
+    <h1>${esc(c.name)}</h1>
+    <p class="prose" style="margin:-2px 0 16px">${esc(c.blurb)}</p>
+    <div class="tiles">${tiles}</div>
+    <p class="cap">Details</p>
+    <div class="list">
+      ${payPanel}
+      <details open><summary>${IC('path')}<span class="t">How to get there</span>${CHEV}</summary><div class="panel"><ul class="steps">${c.path.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></details>
+      ${c.note ? `<details><summary>${IC('info')}<span class="t">About these numbers</span>${CHEV}</summary><div class="panel"><p class="prose" style="font-size:15px">${esc(c.note)}</p></div></details>` : ''}
+    </div>
+    ${id === 'nuclear' ? '<p class="foot" style="margin-top:12px">Training rules: NRC, 10 CFR 35.55.</p>' : ''}`;
+  $('#cback').onclick = () => go('careers');
+}
+
+/* ---------- compare ---------- */
+function addCompare(code) { if (!compare.includes(code)) { compare.push(code); if (compare.length > 3) compare.shift(); store.set('compare', compare); } }
+const CROWS = [
+  ['Pay', null], ['After cost of living', 'colmed', usdk], ['Median pay', 'med', usdk], ['Starting pay', 'p25', usdk], ['Local prices', 'rpp', n1],
+  ['Jobs', null], ['Pharmacist jobs', 'emp', n0], ['Change in a year', 'empchg', v => sgn(v)],
+  ['Area', null], ['Population', 'pop', v => v == null ? '–' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.round(v / 1000) + 'k'], ['Growth, 5 yrs', 'growth', v => sgn(v)], ['Age 65+', 'p65', v => pct(v)], ['Uninsured', 'unins', v => pct(v)],
+  ['Pharmacies', null], ['Per 100k people', 'rx100k', n1], ['Independent', 'pind', v => pct(v, 0)],
+];
+function renderCompare() {
+  const ms = compare.map(c => byCode[c]).filter(Boolean);
+  $('#chips').innerHTML = ms.map(m => `<span class="chip">${esc(short(m))}<button aria-label="Remove ${esc(short(m))}" data-rm="${esc(m.code)}">×</button></span>`).join('');
+  $('#chips').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { compare = compare.filter(c => c !== b.dataset.rm); store.set('compare', compare); renderCompare(); });
+  if (!ms.length) { $('#cmp').innerHTML = '<tbody><tr><td style="padding:16px">Add a city above to start.</td></tr></tbody>'; return; }
+  const med = {}; CROWS.forEach(r => { if (r[1]) med[r[1]] = median(D.metros.map(m => m[r[1]])); });
+  const cs = ms.length + 1;
+  $('#cmp').innerHTML = `<thead><tr><th></th>${ms.map(m => `<th>${esc(short(m).split(',')[0].split(' ')[0])}<br><span style="font-weight:400;color:var(--muted)">${esc(statesOf(m)[0] || m.st)}</span></th>`).join('')}</tr></thead><tbody>` +
+    CROWS.map(r => r[1] == null ? `<tr><td class="h" colspan="${cs}">${r[0]}</td></tr>` : `<tr><td>${r[0]}<small>US typical ${r[2](med[r[1]])}</small></td>${ms.map(m => `<td>${r[2](m[r[1]])}</td>`).join('')}</tr>`).join('') +
+    `<tr><td class="h" colspan="${cs}">State</td></tr><tr><td>Law exam</td>${ms.map(m => `<td>${esc(D.rules[m.st]?.law_exam || '–')}</td>`).join('')}</tr>` +
+    `<tr><td>Medicaid fee per Rx</td>${ms.map(m => `<td>${D.rules[m.st] ? fee(D.rules[m.st]) : '–'}</td>`).join('')}</tr></tbody>`;
+}
+
+/* ---------- offer ---------- */
+function pctPos(m, v) {
+  const p = [[10, m.p10], [25, m.p25], [50, m.med], [75, m.p75], [90, m.p90]].filter(x => x[1] != null);
+  if (p.length < 2) return null;
+  if (v < p[0][1]) return 'below the 10th percentile';
+  if (v > p[p.length - 1][1]) return 'above the 90th percentile';
+  for (let i = 1; i < p.length; i++) if (v <= p[i][1]) { const r = Math.round(p[i - 1][0] + (p[i][0] - p[i - 1][0]) * ((v - p[i - 1][1]) / ((p[i][1] - p[i - 1][1]) || 1))); const s = r % 100 >= 11 && r % 100 <= 13 ? 'th' : ({1: 'st', 2: 'nd', 3: 'rd'}[r % 10] || 'th'); return `about the ${r}${s} percentile`; }
+  return null;
+}
+function findMetro(t) { t = (t || '').trim().toLowerCase(); if (t.length < 3) return null; return D.metros.find(m => m.name.toLowerCase() === t) || searchMetros(t)[0] || null; }
+function renderOffer() {
+  const sal = +$('#offSalary').value, hrs = +$('#offHours').value, m = findMetro($('#offMetro').value), out = $('#offOut');
+  if (!sal || !hrs) { out.innerHTML = '<p class="foot" style="margin-top:14px">Enter a salary and weekly hours.</p>'; return; }
+  const hourly = sal / (hrs * 52), bls = hourly * 2080;
+  let h = `<p class="cap">What it's worth</p><div class="list"><div class="panel" style="padding-top:14px">
+    <div class="big">$${hourly.toFixed(2)}<span style="font-size:17px;font-weight:500;color:var(--muted)"> / hour</span></div>
+    <p class="note" style="margin-top:6px">${usd(bls)} at 40 hours a week, the basis BLS uses.</p>`;
+  if (!m) { out.innerHTML = h + '<p class="note">Pick a city to compare with local pay.</p></div></div>'; return; }
+  const pos = pctPos(m, bls);
+  h += `<p style="font-size:17px;font-weight:600;margin:16px 0 4px">In ${esc(short(m))}, that's ${pos || '–'} of pharmacist pay.</p>${rangeBar(m, bls)}
+    <dl class="kv" style="margin-top:12px"><dt>Local median</dt><dd>${usd(m.med)}</dd><dt>Your offer vs median</dt><dd class="${bls >= m.med ? 'up' : 'down'}">${m.med == null ? '–' : (bls >= m.med ? '+' : '−') + usd(Math.abs(bls - m.med))}</dd><dt>Your offer after cost of living</dt><dd>${m.rpp ? usd(bls / (m.rpp / 100)) : '–'}</dd>${hrs < 40 ? `<dt>Same rate at 40 hrs/week</dt><dd>+${usd(bls - sal)}</dd>` : ''}</dl>
+    <p class="note">The percentile is a straight-line reading between BLS percentiles, so treat it as approximate. BLS pay is from May 2025, so a current offer will usually look slightly better than it is.</p></div></div>`;
+  out.innerHTML = h;
+}
+
+/* ---------- counties ---------- */
+function renderCounty() {
+  const t = $('#cty').value.trim().toLowerCase(), out = $('#ctyOut');
+  const c = D.counties.find(x => x.name.toLowerCase() === t) || (t.length > 2 ? D.counties.find(x => x.name.toLowerCase().includes(t)) : null);
+  if (!c) { out.innerHTML = t.length > 2 ? '<p class="foot">No county matches yet.</p>' : ''; return; }
+  const stn = c.name.split(', ').pop(), peers = D.counties.filter(x => x.name.endsWith(', ' + stn) && x.rx100k != null);
+  const sRx = peers.reduce((a, x) => a + (x.rx || 0), 0), sPop = peers.reduce((a, x) => a + (x.pop || 0), 0), stRate = sPop ? sRx / sPop * 1e5 : null;
+  const all = D.counties.filter(x => x.rx != null), usRate = all.reduce((a, x) => a + x.rx, 0) / all.reduce((a, x) => a + (x.pop || 0), 0) * 1e5;
+  const mx = Math.max(c.rx100k || 0, stRate || 0, usRate) || 1, bar = v => `<span style="display:block;height:6px;border-radius:3px;background:var(--s3);width:${((v || 0) / mx * 100).toFixed(0)}%;margin-top:4px"></span>`;
+  out.innerHTML = `<div class="list"><div class="panel" style="padding-top:14px"><b style="font-size:17px">${esc(c.name)}</b>
+    <div class="tiles" style="margin:12px 0 4px"><div class="tile" style="background:var(--fill)"><span class="l">Pharmacies</span><span class="n">${n0(c.rx)}</span></div><div class="tile" style="background:var(--fill)"><span class="l">Per 100k</span><span class="n">${n1(c.rx100k)}</span></div><div class="tile" style="background:var(--fill)"><span class="l">Independent</span><span class="n">${pct(c.pind, 0)}</span></div></div>
+    <dl class="kv" style="margin-top:12px"><dt>This county${bar(c.rx100k)}</dt><dd>${n1(c.rx100k)}</dd><dt>${esc(stn)}${bar(stRate)}</dt><dd>${n1(stRate)}</dd><dt>United States${bar(usRate)}</dt><dd>${n1(usRate)}</dd><dt>Population</dt><dd>${n0(c.pop)}</dd></dl>
+    <p class="note">Pharmacies per 100,000 residents. CMS, 2026 Q3.</p></div></div>`;
+}
+
+/* ---------- boot ---------- */
+async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
+async function boot() {
+  [D, G, CR] = await Promise.all([getJSON('data.json'), getJSON('geo.json'), getJSON('careers.json')]);
+  CR.careers.forEach(c => careerById[c.id] = c);
+  D.metros.forEach(m => byCode[m.code] = m);
+  $('#metroList').innerHTML = D.metros.map(m => `<option value="${esc(m.name)}">`).join('');
+  $('#countyList').innerHTML = D.counties.map(c => `<option value="${esc(c.name)}">`).join('');
+  $('#stateFilter').innerHTML += [...new Set(D.metros.flatMap(statesOf))].sort().map(s => `<option value="${s}">${esc(D.rules[s]?.state || s)}</option>`).join('');
+  $('#metricSeg').innerHTML = METRICS.map(M => `<button aria-pressed="${M.k === metric}" data-k="${M.k}">${M.label}</button>`).join('');
+  $('#metricSeg').querySelectorAll('button').forEach(b => b.onclick = () => { metric = b.dataset.k; $('#metricSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderExplore(); });
+  ['#stateFilter', '#sizeFilter'].forEach(s => $(s).onchange = renderExplore);
+  $('#srcList').innerHTML = [['Pay and jobs', D.meta.oews], ['People', D.meta.acs], ['Local prices', D.meta.rpp], ['Pharmacies', D.meta.rx], ['Pay by work setting', 'BLS OEWS national industry estimates, May 2025'], ['MSL pay', 'MSL Society 2025 salary survey, USA results'], ['Nuclear training rules', 'NRC, 10 CFR 35.55'], ['Licensing', 'NABP, Nov 2026'], ['State payment rules', 'CMS Medicaid table (Sep 2026 quarter); Frier Levitt and NCPA summaries'], ['Updated', D.meta.built]].map(([a, b]) => `<dt>${a}</dt><dd style="text-align:right;white-space:normal">${esc(b)}</dd>`).join('');
+  bindSearch($('#q'), $('#results'));
+  bindSearch($('#cq'), $('#cresults'), code => { addCompare(code); renderCompare(); });
+  if (!$('#offSalary').value) { $('#offSalary').value = 135000; $('#offHours').value = 40; $('#offMetro').value = byCode['18140'].name; }
+  ['#offSalary', '#offHours', '#offMetro'].forEach(s => $(s).addEventListener('input', () => { $('#offEx').hidden = true; renderOffer(); }));
+  $('#cty').addEventListener('input', renderCounty);
+  if (!$('#cty').value) $('#cty').value = "Prince George's County, Maryland";
+  renderSuggest(); renderExplore(); renderCareers(); renderOffer(); renderCounty();
+  $('#loading').hidden = true; route();
+}
+boot().catch(err => { $('#loading').textContent = 'The app couldn\u2019t load its data (' + err.message + '). Refresh to try again.'; });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

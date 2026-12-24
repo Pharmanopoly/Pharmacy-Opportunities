@@ -11,9 +11,14 @@ Column definitions: `data/DATA_DICTIONARY.md`. County-level pharmacy access: `da
 | Column group | Source | Reference period |
 |---|---|---|
 | Pharmacist employment, location quotient, wages (mean, median, 10th–90th percentile) | BLS OEWS, SOC 29-1051 | May 2025, published 2026. About a year behind, like all OEWS data. |
-| Cost of living (RPP) and cost-adjusted wages | BEA Regional Price Parities | 2024 |
-| Population, growth, age, income, 65+, uninsured, race/ethnicity | Census ACS 5-year | 2020–2024 (growth vs 2015–2019) |
+| Cost of living (RPP) and cost-adjusted wages | BEA Regional Price Parities | Newest year (2025) |
+| Population, growth, age, income, 65+, uninsured, race/ethnicity | Census ACS 5-year | Newest release (2020–2024), growth vs 5 years earlier |
 | Pharmacies, chain vs. independent, pharmacies per 100k | CMS Part D pharmacy network file + NPPES | 2026 Q3 |
+| Pay and jobs by work setting (`data/careers.json`) | BLS OEWS national industry estimates, SOC 29-1051 | May 2025, national only |
+
+## Website
+
+The app lives in `docs/` and is published with GitHub Pages after every refresh. `pipeline/build_app_data.py` turns the data files into `docs/data.json` and copies `data/careers.json` to `docs/careers.json`. Map positions for metros are in `data/reference/metro_points.json`.
 
 ## Rules the data follows
 
@@ -28,7 +33,11 @@ Column definitions: `data/DATA_DICTIONARY.md`. County-level pharmacy access: `da
 
 1. `pipeline/fetch_sources.py` downloads fresh data from BLS, Census and BEA.
 2. `pipeline/build_tier1.py` joins it into `data/national_tier1.csv`.
-3. Saves the result back to this repository.
+3. `pipeline/build_careers.py` builds `data/careers.json` (pay by work setting) from BLS plus the text in `data/reference/careers_content.json`.
+4. `pipeline/build_app_data.py` rebuilds the website's data in `docs/`.
+5. Saves the result back to this repository, then publishes `docs/` as the website.
+
+To change a career's description or training steps, edit `data/reference/careers_content.json`. The BLS numbers fill in on the next run.
 
 It needs two repository secrets (**Settings → Secrets and variables → Actions → New repository secret**):
 
@@ -43,10 +52,10 @@ It needs two repository secrets (**Settings → Secrets and variables → Action
 pip install -r requirements.txt
 BLS_KEY=... CENSUS_KEY=... python pipeline/fetch_sources.py --year 2025 --out build/raw
 python pipeline/build_tier1.py build/raw data/national_tier1.csv 2025
+BLS_KEY=... python pipeline/build_careers.py --year 2025
 ```
 
 ## Coming next
 
 - Automate the quarterly pharmacy-count refresh (today it is run by hand: `pipeline/pharmacy_counts.py` then `pipeline/aggregate_pharmacies.py`)
-- Finish PBM-law research for the 24 states marked NOT YET RESEARCHED, and verify the SECONDARY ones
-- A web app: map, metro comparison, job-offer calculator
+- Finish PBM-law research for the 23 states marked NOT YET RESEARCHED, and verify the SECONDARY ones
